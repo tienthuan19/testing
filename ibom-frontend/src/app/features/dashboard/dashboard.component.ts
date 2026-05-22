@@ -1,6 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-
+import { AuthService } from '../../core/auth.service';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
@@ -8,7 +8,7 @@ import { CommonModule } from '@angular/common';
   template: `
     <section class="page">
       <h1>Dashboard</h1>
-      <p>Welcome to the IBOM frontend scaffold.</p>
+      <p>Welcome to iBOM, {{ username() }} !</p>
 
       <div class="cards">
         <div class="card">
@@ -48,4 +48,22 @@ import { CommonModule } from '@angular/common';
     `
   ]
 })
-export class DashboardComponent {}
+export class DashboardComponent implements OnInit {
+  username = signal('Guest');
+
+  constructor(private authService: AuthService) { }
+
+  ngOnInit() {
+    this.authService.getCurrentUser().subscribe({
+      next: (user) => {
+        console.log('Dashboard currentUser response:', user);
+        if (user?.username) {
+          this.username.set(user.username);
+        }
+      },
+      error: (err) => {
+        console.error('Failed to fetch current user:', err);
+      }
+    });
+  }
+}

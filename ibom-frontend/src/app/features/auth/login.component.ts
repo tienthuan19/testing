@@ -1,28 +1,52 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, FormsModule],
   template: `
     <section class="page form-page">
-      <h1>Login</h1>
-      <p>Sign in to access the IBOM dashboard.</p>
+      <div class="login-container">
+        <div class="login-box">
+          <h1>Login</h1>
+          <p>Sign in to access the IBOM dashboard.</p>
+        </div>
+      </div>
 
-      <form class="auth-form">
+      <form class="auth-form" (ngSubmit)="onLogin()">
         <label>
-          Username
-          <input type="text" placeholder="admin" />
+          Email
+          <input
+            type="text"
+            placeholder="Email is required"
+            [(ngModel)]="email"
+            name="email"
+          />
         </label>
 
         <label>
           Password
-          <input type="password" placeholder="••••••••" />
+          <input
+            type="password"
+            placeholder="Password is required"
+            [(ngModel)]="password"
+            name="password"
+          />
         </label>
 
-        <button type="button">Sign in</button>
+        <div class="error-message" *ngIf="errorMessage()">
+          {{ errorMessage() }}
+        </div>
+
+        <div class="loading" *ngIf="isLoading()">
+          Logging in...
+        </div>
+
+        <button type="submit" [disabled]="isLoading()">Sign in</button>
       </form>
 
       <p class="help-text">
@@ -32,6 +56,17 @@ import { RouterLink } from '@angular/router';
   `,
   styles: [
     `
+      .login-container {
+        display: flex;
+        justify-content: center;   // horizontal center
+        align-items: center;       // vertical center
+        height: 10vh;             // full screen height
+      }
+
+    .login-box {
+        text-align: center;
+      }
+
       .page {
         max-width: 520px;
         margin: 0 auto;
@@ -59,6 +94,11 @@ import { RouterLink } from '@angular/router';
         font-size: 1rem;
       }
 
+      input:disabled {
+        background-color: #f3f4f6;
+        cursor: not-allowed;
+      }
+
       button {
         width: fit-content;
         border: none;
@@ -68,6 +108,16 @@ import { RouterLink } from '@angular/router';
         background: #2563eb;
         cursor: pointer;
         font-weight: 700;
+        transition: background-color 0.3s;
+      }
+
+      button:hover:not(:disabled) {
+        background-color: #1d4ed8;
+      }
+
+      button:disabled {
+        background-color: #9ca3af;
+        cursor: not-allowed;
       }
 
       .help-text {
@@ -79,7 +129,54 @@ import { RouterLink } from '@angular/router';
         color: #2563eb;
         text-decoration: none;
       }
+
+      .error-message {
+        color: #dc2626;
+        background-color: #fee2e2;
+        padding: 0.75rem;
+        border-radius: 0.5rem;
+        font-size: 0.9rem;
+      }
+
+      .loading {
+        color: #2563eb;
+        font-weight: 500;
+      }
     `
   ]
 })
-export class LoginComponent {}
+export class LoginComponent {
+  email = '';
+  password = '';
+  isLoading = signal(false);
+  errorMessage = signal('');
+
+  constructor(private authService: AuthService, private router: Router) { }
+
+  onLogin() {
+    if (!this.email || !this.password) {
+      this.errorMessage.set('Please enter both email and password');
+      return;
+    }
+
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+
+    this.authService.login(this.email, this.password).subscribe({
+      next: (response) => {
+        this.isLoading.set(false);
+        if (response.token) {
+          this.router.navigate(['/dashboard']);
+        } else {
+          this.errorMessage.set(response.message || 'Login failed');
+        }
+      },
+      error: (error) => {
+        this.isLoading.set(false);
+        console.error('Login error:', error);
+        this.errorMessage.set(error.error?.message || 'An error occurred during login');
+      }
+    });
+  }
+}
+
