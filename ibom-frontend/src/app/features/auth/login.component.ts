@@ -151,7 +151,7 @@ export class LoginComponent {
   isLoading = signal(false);
   errorMessage = signal('');
 
-  constructor(private authService: AuthService, private router: Router) { }
+  constructor(private readonly authService: AuthService, private readonly router: Router) { }
 
   onLogin() {
     if (!this.email || !this.password) {
@@ -165,7 +165,7 @@ export class LoginComponent {
     this.authService.login(this.email, this.password).subscribe({
       next: (response) => {
         this.isLoading.set(false);
-        if (response.token) {
+        if (response.accessToken) {
           this.router.navigate(['/dashboard']);
         } else {
           this.errorMessage.set(response.message || 'Login failed');

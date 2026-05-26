@@ -10,7 +10,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class LoginResponse {
-    private String token;
-    private UserInfoResponse user;
+    private String refreshToken;
+    private String accessToken;
+    private UserInfoResponse userInfo;
     private String message;
 }

@@ -108,4 +108,25 @@ CREATE TABLE certificates (
         FOREIGN KEY (profile_id) REFERENCES profile(id) ON DELETE CASCADE
 );
 
+CREATE TABLE refresh_token (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    token VARCHAR(500) NOT NULL,
+    expiry_date DATETIME NOT NULL,
+
+    CONSTRAINT fk_rt_user
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- PASSWORD RESET TOKENS
+CREATE TABLE password_reset_token (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(255),
+    code VARCHAR(255),
+    verified BOOLEAN,
+    expiry_date DATETIME,
+    created_at DATETIME
+);
+
+
 

@@ -1,8 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable } from 'rxjs';
-import { tap, map, catchError } from 'rxjs/operators';
-import { of } from 'rxjs';
+import { tap, catchError } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { LoginRequest, LoginResponse } from '../models/auth.model';
 
@@ -10,10 +9,10 @@ import { LoginRequest, LoginResponse } from '../models/auth.model';
   providedIn: 'root'
 })
 export class AuthService {
-  private _authenticated$ = new BehaviorSubject<boolean>(this.hasToken());
-  private apiUrl = `${environment.apiUrl}/auth`;
+  private readonly _authenticated$ = new BehaviorSubject<boolean>(this.hasToken());
+  private readonly apiUrl = `${environment.apiUrl}/auth`;
 
-  constructor(private http: HttpClient) { }
+  constructor(private readonly http: HttpClient) { }
 
   get isAuthenticated$(): Observable<boolean> {
     return this._authenticated$.asObservable();
@@ -32,9 +31,12 @@ export class AuthService {
     return this.http.post<LoginResponse>(`${this.apiUrl}/login`, loginRequest)
       .pipe(
         tap(response => {
-          if (response.token) {
-            localStorage.setItem('auth_token', response.token);
+          if (response.accessToken) {
+            localStorage.setItem('auth_token', response.accessToken);
             this._authenticated$.next(true);
+          }
+          if (response.refreshToken) {
+            localStorage.setItem('refresh_token', response.refreshToken);
           }
         }),
         catchError(error => {
@@ -58,12 +60,15 @@ export class AuthService {
   }
 
   refreshToken(): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${this.apiUrl}/refresh`, {})
+    return this.http.post<LoginResponse>(`${this.apiUrl}/refresh-token`, {})
       .pipe(
         tap(response => {
-          if (response.token) {
-            localStorage.setItem('auth_token', response.token);
+          if (response.accessToken) {
+            localStorage.setItem('auth_token', response.accessToken);
             this._authenticated$.next(true);
+          }
+          if (response.refreshToken) {
+            localStorage.setItem('refresh_token', response.refreshToken);
           }
         })
       );

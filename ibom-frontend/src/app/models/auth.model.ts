@@ -3,13 +3,17 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface UserInfo {
+  id: number;
+  username: string;
+  email: string;
+  role: string;
+}
+
 export interface LoginResponse {
-  token?: string;
-  user?: {
-    id: string;
-    username: string;
-    email?: string;
-  };
+  accessToken?: string;
+  refreshToken?: string;
+  userInfo?: UserInfo;
   message?: string;
 }
 

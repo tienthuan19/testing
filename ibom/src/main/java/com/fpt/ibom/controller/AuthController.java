@@ -2,11 +2,25 @@ package com.fpt.ibom.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
+import com.fpt.ibom.dto.request.ForgotPasswordRequest;
 import com.fpt.ibom.dto.request.LoginRequest;
 import com.fpt.ibom.dto.request.RefreshTokenRequest;
+import com.fpt.ibom.dto.request.RegisterRequest;
+import com.fpt.ibom.dto.request.ResetPasswordRequest;
+import com.fpt.ibom.dto.response.ForgotPasswordResponse;
 import com.fpt.ibom.dto.response.LoginResponse;
+import com.fpt.ibom.dto.response.RefreshTokenResponse;
+import com.fpt.ibom.dto.response.RegisterResponse;
+import com.fpt.ibom.dto.response.ResetPasswordResponse;
 import com.fpt.ibom.dto.response.UserInfoResponse;
 import com.fpt.ibom.service.interfaces.AuthService;
 
@@ -25,38 +39,49 @@ public class AuthController {
         LoginResponse response = authService.login(loginRequest);
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
+    @PostMapping("/register")
+    public ResponseEntity<RegisterResponse> register(@RequestBody RegisterRequest registerRequest) {
+        RegisterResponse response = authService.register(registerRequest);
+        return ResponseEntity.status(HttpStatus.OK).body(response);
+    }
 
-    @PostMapping("/refresh")
-    public ResponseEntity<LoginResponse> refreshToken(@RequestBody RefreshTokenRequest request) {
-        LoginResponse response = authService.refreshToken(request.getToken());
+    @PostMapping("/refresh-token")
+    public ResponseEntity<RefreshTokenResponse> refreshToken(@RequestBody RefreshTokenRequest request) {
+        RefreshTokenResponse response = authService.refreshToken(request);
+        return ResponseEntity.status(HttpStatus.OK).body(response);
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<ForgotPasswordResponse> forgotPassword(@RequestBody ForgotPasswordRequest request) {
+        ForgotPasswordResponse response = authService.forgotPassword(request);
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
     @GetMapping("/me")
-    public ResponseEntity<UserInfoResponse> getCurrentUser(
-            @RequestHeader(value = "Authorization", required = false) String authHeader) {
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    public ResponseEntity<UserInfoResponse> currentUser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated() || authentication.getPrincipal() == null) {
+            return ResponseEntity.ok(null);
         }
 
-        String token = authHeader.substring(7);
-        UserInfoResponse user = authService.getCurrentUser(token);
-
-        if (user == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof org.springframework.security.core.userdetails.User userDetails) {
+            UserInfoResponse userInfo = UserInfoResponse.builder()
+                    .username(userDetails.getUsername())
+                    .build();
+            return ResponseEntity.ok(userInfo);
         }
 
-        return ResponseEntity.ok(user);
+        return ResponseEntity.ok(null);
     }
 
-    @PostMapping("/logout")
-    public ResponseEntity<String> logout(
-            @RequestHeader(value = "Authorization", required = false) String authHeader) {
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            String token = authHeader.substring(7);
-            authService.logout(token);
-        }
-        return ResponseEntity.ok("Logged out successfully");
+    @PostMapping("/reset-password")
+    public ResponseEntity<ResetPasswordResponse> resetPassword(@RequestBody ResetPasswordRequest request) {
+        // Implementation for reset password
+        ResetPasswordResponse response = authService.resetPassword(request);
+        return ResponseEntity.status(HttpStatus.OK).body(response);
     }
+
 }
 

@@ -12,8 +12,19 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import com.fpt.ibom.security.JwtAuthFilter;
+
+import jakarta.servlet.http.HttpServletResponse;
+
+
 @Configuration
 public class SecurityConfig {
+    private final JwtAuthFilter jwtAuthenticationFilter;
+
+    public SecurityConfig(JwtAuthFilter jwtAuthenticationFilter) {
+        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+    }
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
@@ -22,7 +33,14 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .authorizeHttpRequests(auth -> auth
                 .anyRequest().permitAll()
+            )
+            .exceptionHandling(ex -> ex
+                .accessDeniedHandler((request, response, accessDeniedException) -> {
+                    response.setStatus(HttpServletResponse.SC_FORBIDDEN); // 403
+                    response.getWriter().write("Access Denied");
+                })
             );
+
 
         return http.build();
     }
@@ -32,7 +50,7 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(Arrays.asList(
             "http://localhost:4200",      // Local development
-            "http://localhost:8080",       // Local backend
+            "http://localhost:8080",      // Local backend
             "http://127.0.0.1:4200",
             "http://127.0.0.1:8080"
         ));
