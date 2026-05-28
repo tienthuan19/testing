@@ -7,7 +7,7 @@ import { AuthService } from '../../core/auth.service';
   imports: [CommonModule],
   template: `
     <section class="page">
-      <h1>Dashboard</h1>
+      <h1>Home</h1>
       <p>Welcome to iBOM, {{ username() }} !</p>
 
       <div class="cards">

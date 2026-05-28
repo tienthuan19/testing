@@ -9,7 +9,7 @@ import { RouterLink } from '@angular/router';
     <nav class="nav-bar">
       <a class="brand" routerLink="/dashboard">IBOM</a>
       <div class="nav-links">
-        <a routerLink="/dashboard">Dashboard</a>
+        <a routerLink="/dashboard">Home</a>
         <a routerLink="/members">Members</a>
         <a routerLink="/master-data">Master Data</a>
         <a routerLink="/profile">Profile</a>

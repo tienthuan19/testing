@@ -13,7 +13,7 @@ import { AuthService } from '../../core/auth.service';
       <div class="login-container">
         <div class="login-box">
           <h1>Login</h1>
-          <p>Sign in to access the IBOM dashboard.</p>
+          <p>Sign in to access IBOM - CV Management System.</p>
         </div>
       </div>
 

@@ -26,12 +26,13 @@ CREATE TABLE users (
 
 -- PROFILE (1-N)
 CREATE TABLE profile (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    id BINARY(16) PRIMARY KEY,
     user_id BIGINT NOT NULL,
     profilename VARCHAR(255) NOT NULL,
     firstname VARCHAR(255) NOT NULL,
     lastname VARCHAR(255) NOT NULL,
     years_of_experience INT NOT NULL,
+    characteristic_description TEXT,
     technical_description TEXT,
     has_previewed BOOLEAN DEFAULT FALSE,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -43,7 +44,7 @@ CREATE TABLE profile (
 -- EDUCATION
 CREATE TABLE educations (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    profile_id BIGINT NOT NULL,
+    profile_id BINARY(16) NOT NULL,
     school_name VARCHAR(255) NOT NULL,
     degree VARCHAR(255) NOT NULL,
     field_of_study VARCHAR(255) NOT NULL,
@@ -57,7 +58,7 @@ CREATE TABLE educations (
 -- LANGUAGE
 CREATE TABLE profile_languages (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    profile_id BIGINT NOT NULL,
+    profile_id BINARY(16) NOT NULL,
     language_id BIGINT NOT NULL,
     level ENUM('BEGINNER','INTERMEDIATE','UPPERINTERMEDIATE','ADVANCED','NATIVE') NOT NULL,
     CONSTRAINT fk_language_profile 
@@ -69,7 +70,7 @@ CREATE TABLE profile_languages (
 -- SKILL
 CREATE TABLE profile_skills (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    profile_id BIGINT NOT NULL,
+    profile_id BINARY(16) NOT NULL,
     skill_id BIGINT NOT NULL,
     experience_years INT NOT NULL,
     last_used VARCHAR(100) NOT NULL,
@@ -82,7 +83,7 @@ CREATE TABLE profile_skills (
 -- PROJECT
 CREATE TABLE projects (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    profile_id BIGINT NOT NULL,
+    profile_id BINARY(16) NOT NULL,
     name VARCHAR(200) NOT NULL,
     description TEXT,
     is_completed BOOLEAN DEFAULT FALSE,
@@ -99,7 +100,7 @@ CREATE TABLE projects (
 -- CERTIFICATES
 CREATE TABLE certificates (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    profile_id BIGINT NOT NULL,
+    profile_id BINARY(16) NOT NULL,
     name VARCHAR(255) NOT NULL,
     institution VARCHAR(255) NOT NULL,
     date_obtained DATE,

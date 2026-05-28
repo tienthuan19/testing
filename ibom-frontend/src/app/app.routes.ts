@@ -7,7 +7,7 @@ import { ProfileComponent } from './features/profile/profile.component';
 import { NotFoundComponent } from './shared/not-found.component';
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+  { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: 'login', component: LoginComponent },
   { path: 'dashboard', component: DashboardComponent },
   { path: 'master-data', component: MasterDataComponent },
