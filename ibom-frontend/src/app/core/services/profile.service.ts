@@ -1,0 +1,68 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable, throwError } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import { environment } from '../../../environments/environment';
+import {
+  CreateProfileRequest,
+  CreateProfileResponse,
+  CopyProfileRequest,
+  CopyProfileResponse,
+  Profile,
+} from '../../models/profile.model';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class ProfileService {
+  private readonly apiUrl = `${environment.apiUrl}/profile`;
+
+  constructor(private readonly http: HttpClient) {}
+
+  createProfile(request: CreateProfileRequest): Observable<CreateProfileResponse> {
+    return this.http.post<CreateProfileResponse>(`${this.apiUrl}`, request).pipe(
+      catchError((error) => {
+        console.error('Create profile failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  copyProfile(sourceProfileId: string, request: CopyProfileRequest): Observable<CopyProfileResponse> {
+    return this.http
+      .post<CopyProfileResponse>(`${this.apiUrl}/copy/${sourceProfileId}`, request)
+      .pipe(
+        catchError((error) => {
+          console.error('Copy profile failed', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+  getProfile(id: string): Observable<Profile> {
+    return this.http.get<Profile>(`${this.apiUrl}/${id}`).pipe(
+      catchError((error) => {
+        console.error('Get profile failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  updateProfile(id: string, request: CreateProfileRequest): Observable<CreateProfileResponse> {
+    return this.http.put<CreateProfileResponse>(`${this.apiUrl}/${id}`, request).pipe(
+      catchError((error) => {
+        console.error('Update profile failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  deleteProfile(id: string): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/${id}`).pipe(
+      catchError((error) => {
+        console.error('Delete profile failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+}

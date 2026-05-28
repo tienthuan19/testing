@@ -40,6 +40,9 @@ public class RefreshToken {
     @Column(name = "token")
     private String token;
 
+    @Column(name="isRevoked")
+    private boolean isRevoked;
+
     @Column(name = "expiry_date")
     private Date expiryDate;
 }

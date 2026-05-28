@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../core/auth.service';
 
 @Component({
   selector: 'app-navigation',
@@ -13,7 +14,7 @@ import { RouterLink } from '@angular/router';
         <a routerLink="/members">Members</a>
         <a routerLink="/master-data">Master Data</a>
         <a routerLink="/profile">Profile</a>
-        <a routerLink="/login">Login</a>
+        <button type="button" class="logout-link" (click)="logout()">Log Out</button>
       </div>
     </nav>
   `,
@@ -45,16 +46,29 @@ import { RouterLink } from '@angular/router';
         flex-wrap: wrap;
       }
 
-      .nav-links a {
+      .nav-links a,
+      .nav-links .logout-link {
         color: #374151;
         text-decoration: none;
         font-weight: 600;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        font: inherit;
+        padding: 0;
       }
 
-      .nav-links a:hover {
+      .nav-links a:hover,
+      .nav-links .logout-link:hover {
         color: #1d4ed8;
       }
     `
   ]
 })
-export class NavigationComponent {}
+export class NavigationComponent {
+  constructor(private readonly authService: AuthService) {}
+
+  logout(): void {
+    this.authService.logout();
+  }
+}

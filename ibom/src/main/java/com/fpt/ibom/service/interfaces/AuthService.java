@@ -2,6 +2,7 @@ package com.fpt.ibom.service.interfaces;
 
 import com.fpt.ibom.dto.request.ForgotPasswordRequest;
 import com.fpt.ibom.dto.request.LoginRequest;
+import com.fpt.ibom.dto.request.LogoutRequest;
 import com.fpt.ibom.dto.request.RefreshTokenRequest;
 import com.fpt.ibom.dto.request.RegisterRequest;
 import com.fpt.ibom.dto.request.ResetPasswordRequest;
@@ -18,5 +19,5 @@ public interface AuthService {
     RefreshTokenResponse refreshToken(RefreshTokenRequest refreshTokenRequest);
     ForgotPasswordResponse forgotPassword(ForgotPasswordRequest forgotPasswordRequest);
     ResetPasswordResponse resetPassword(ResetPasswordRequest resetPasswordRequest);
-    void logout(String token);
+    void logout(LogoutRequest logoutRequest);
 }

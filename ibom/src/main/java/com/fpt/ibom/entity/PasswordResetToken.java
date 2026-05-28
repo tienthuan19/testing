@@ -1,6 +1,6 @@
 package com.fpt.ibom.entity;
 
-import java.util.Date;
+import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -37,10 +37,10 @@ public class PasswordResetToken {
     private boolean verified;
 
     @Column(name = "expiry_date")
-    private Date expiryDate;
+    private LocalDateTime expiryDate;
 
     @Column(name = "created_at")
-    private Date createdAt;
+    private LocalDateTime createdAt;
 
     
 }

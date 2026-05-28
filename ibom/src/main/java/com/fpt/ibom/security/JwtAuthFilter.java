@@ -18,7 +18,6 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
 
-
     private final JwtTokenProvider jwtTokenProvider;
     private final UserDetailsService userDetailsService;
 
@@ -42,7 +41,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         //1. Get token from header
         String token = getTokenFromRequest(request);
-
+        
         //2. Validate token
         if (token != null && jwtTokenProvider.validateToken(token)) {
 

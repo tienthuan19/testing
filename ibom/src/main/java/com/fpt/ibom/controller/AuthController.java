@@ -1,5 +1,7 @@
 package com.fpt.ibom.controller;
 
+import java.util.Map;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fpt.ibom.dto.request.ForgotPasswordRequest;
 import com.fpt.ibom.dto.request.LoginRequest;
+import com.fpt.ibom.dto.request.LogoutRequest;
 import com.fpt.ibom.dto.request.RefreshTokenRequest;
 import com.fpt.ibom.dto.request.RegisterRequest;
 import com.fpt.ibom.dto.request.ResetPasswordRequest;
@@ -83,5 +86,12 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(@RequestBody LogoutRequest request) {
+    authService.logout(request);
+    return ResponseEntity.ok(Map.of(
+            "message", "Logged out successfully"
+    ));
+    }
 }
 

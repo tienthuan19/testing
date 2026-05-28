@@ -1,6 +1,7 @@
 package com.fpt.ibom.dto.response;
 
 import com.fpt.ibom.entity.Profile;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -11,6 +12,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CreateProfileResponse {
-    Profile userProfile;
-    String message;
+    private Profile userProfile;
+    private String message;
 }

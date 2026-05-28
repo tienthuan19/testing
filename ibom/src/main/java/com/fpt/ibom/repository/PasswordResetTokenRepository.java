@@ -1,6 +1,6 @@
 package com.fpt.ibom.repository;
 
-import java.util.Date;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -12,7 +12,7 @@ import com.fpt.ibom.entity.PasswordResetToken;
 @Repository
 public interface PasswordResetTokenRepository extends JpaRepository<PasswordResetToken, Long> {
 
-    List<PasswordResetToken> findByEmailAndCreatedAtAfter(String email, Date time);
+    List<PasswordResetToken> findByEmailAndCreatedAtAfter(String email, LocalDateTime time);
 
     Optional<PasswordResetToken> findTopByEmailOrderByCreatedAtDesc(String email);
 }

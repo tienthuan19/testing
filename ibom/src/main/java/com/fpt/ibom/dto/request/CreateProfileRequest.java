@@ -1,5 +1,7 @@
 package com.fpt.ibom.dto.request;
 
+
+import jakarta.validation.constraints.NotEmpty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -11,11 +13,12 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CreateProfileRequest {
-    String profileName;
-    String firstName;
-    String lastName;
-    String title;
-    int yoe;
-    String characteristic;
-    String technical;
+    @NotEmpty
+    private String profileName;
+    private String firstName;
+    private String lastName;
+    private String title;
+    private int yoe;
+    private String characteristic;
+    private String technical;
 }

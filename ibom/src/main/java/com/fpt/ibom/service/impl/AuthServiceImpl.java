@@ -1,5 +1,6 @@
 package com.fpt.ibom.service.impl;
 
+import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import com.fpt.ibom.dto.request.ForgotPasswordRequest;
 import com.fpt.ibom.dto.request.LoginRequest;
+import com.fpt.ibom.dto.request.LogoutRequest;
 import com.fpt.ibom.dto.request.RefreshTokenRequest;
 import com.fpt.ibom.dto.request.RegisterRequest;
 import com.fpt.ibom.dto.request.ResetPasswordRequest;
@@ -29,6 +31,7 @@ import com.fpt.ibom.repository.UserRepository;
 import com.fpt.ibom.security.JwtTokenProvider;
 import com.fpt.ibom.service.interfaces.AuthService;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -86,6 +89,7 @@ public class AuthServiceImpl implements AuthService {
         RefreshToken refreshTokenEntity = RefreshToken.builder()
             .token(refreshToken)
             .user(user)
+            .isRevoked(false)
             .expiryDate(new Date(System.currentTimeMillis() + 7 * 24 * 60 * 60 * 1000))
             .build();
         
@@ -134,20 +138,10 @@ public class AuthServiceImpl implements AuthService {
             .isActive(true)
             .build();
 
-        RefreshToken refreshToken = RefreshToken.builder()
-            .token(jwtTokenProvider.generateRefreshToken(newUser.getUsername(), newUser.getId()))
-            .user(newUser)
-            .build();
-
-        String token = jwtTokenProvider.generateToken(newUser.getUsername(), newUser.getId());
         userRepository.save(newUser);
         
-        if (refreshToken != null) {
-        refreshTokenRepository.save(refreshToken);
-        }
 
         return RegisterResponse.builder()
-            .token(token)
             .user(newUser)
             .message("Registration successful")
             .build();
@@ -170,7 +164,9 @@ public class AuthServiceImpl implements AuthService {
                     .accessToken(null)
                     .build();
         }
-
+        if (storedToken.isRevoked()){
+            throw new RuntimeException("Token is revoked");
+        }
         if (storedToken.getExpiryDate().before(new Date())) {
                 return RefreshTokenResponse.builder()
                         .accessToken(null)
@@ -202,7 +198,7 @@ public class AuthServiceImpl implements AuthService {
         String genericMessage = "If an account with that email exists, a password reset link has been sent.";
 
 
-        Date oneHourAgo = new Date(System.currentTimeMillis() - 60 * 60 * 1000);
+        LocalDateTime oneHourAgo = LocalDateTime.now().minusHours(1);
             
             List<PasswordResetToken> recentRequests = 
             pwResetTokenRepository.findByEmailAndCreatedAtAfter(email, oneHourAgo);
@@ -230,8 +226,8 @@ public class AuthServiceImpl implements AuthService {
         passwordResetToken.setEmail(email);
         passwordResetToken.setCode(verificationCode);
         passwordResetToken.setVerified(false);
-        passwordResetToken.setCreatedAt(new Date());
-        passwordResetToken.setExpiryDate(new Date(System.currentTimeMillis() + 5 * 60 * 1000)); // 5 mins
+        passwordResetToken.setCreatedAt(LocalDateTime.now());
+        passwordResetToken.setExpiryDate(LocalDateTime.now().plusMinutes(5)); // 5 mins
 
         pwResetTokenRepository.save(passwordResetToken);
 
@@ -261,7 +257,7 @@ public class AuthServiceImpl implements AuthService {
 
         PasswordResetToken token = tokenOpt.get();
 
-        if (token.isVerified() || token.getExpiryDate().before(new Date()) || !token.getCode().equals(code)) {
+        if (token.isVerified() || token.getExpiryDate().isBefore(LocalDateTime.now()) || !token.getCode().equals(code)) {
             return ResetPasswordResponse.builder()
                     .message("Invalid or expired verification code.")
                     .build();
@@ -287,7 +283,11 @@ public class AuthServiceImpl implements AuthService {
                 .build();
     }
     @Override
-    public void logout(String token) {
-        
+    @Transactional
+    public void logout(LogoutRequest logoutRequest) {
+        RefreshToken token = refreshTokenRepository.findByToken(logoutRequest.getRefreshToken())
+            .orElseThrow(() -> new RuntimeException("Invalid refresh token"));
+        token.setRevoked(true);
+        refreshTokenRepository.save(token);
     }
 }

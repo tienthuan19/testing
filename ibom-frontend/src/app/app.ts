@@ -1,14 +1,30 @@
 import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { CommonModule } from '@angular/common';
+import { Router, RouterOutlet, NavigationEnd } from '@angular/router';
+import { filter } from 'rxjs/operators';
 import { NavigationComponent } from './shared/navigation.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, NavigationComponent],
+  imports: [CommonModule, RouterOutlet, NavigationComponent],
   templateUrl: './app.html',
   styleUrls: ['./app.scss']
 })
 export class App {
   protected readonly title = signal('ibom-frontend');
+  protected readonly showNavigation = signal(true);
+
+  constructor(private readonly router: Router) {
+    this.updateNavigationVisibility(router.url);
+    this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe((event) => {
+      const navEnd = event as NavigationEnd;
+      this.updateNavigationVisibility(navEnd.urlAfterRedirects);
+    });
+  }
+
+  private updateNavigationVisibility(url: string): void {
+    const authRoutes = ['/login', '/register', '/forgot-password'];
+    this.showNavigation.set(!authRoutes.some((route) => url.startsWith(route)));
+  }
 }

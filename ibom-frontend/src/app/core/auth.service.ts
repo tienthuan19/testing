@@ -1,19 +1,37 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { Router } from '@angular/router';
+import { BehaviorSubject, Observable, throwError } from 'rxjs';
 import { tap, catchError } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
-import { LoginRequest, LoginResponse } from '../models/auth.model';
+import {
+  LoginRequest,
+  LoginResponse,
+  RegisterRequest,
+  RegisterResponse,
+  RefreshTokenRequest,
+  RefreshTokenResponse,
+  LogoutRequest,
+  ForgotPasswordRequest,
+  ForgotPasswordResponse,
+  ResetPasswordRequest,
+  ResetPasswordResponse,
+  UserInfoResponse,
+} from '../models/auth.model';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class AuthService {
   private readonly _authenticated$ = new BehaviorSubject<boolean>(this.hasToken());
+  private readonly _currentUser$ = new BehaviorSubject<UserInfoResponse | null>(null);
   private readonly apiUrl = `${environment.apiUrl}/auth`;
 
-  constructor(private readonly http: HttpClient) { }
+  constructor(private readonly http: HttpClient, private readonly router: Router) {
+    this.loadCurrentUser();
+  }
 
+  // Public Observables
   get isAuthenticated$(): Observable<boolean> {
     return this._authenticated$.asObservable();
   }
@@ -22,15 +40,117 @@ export class AuthService {
     return this._authenticated$.value;
   }
 
+  get currentUser$(): Observable<UserInfoResponse | null> {
+    return this._currentUser$.asObservable();
+  }
+
+  get currentUser(): UserInfoResponse | null {
+    return this._currentUser$.value;
+  }
+
+  // Private Helpers
   private hasToken(): boolean {
     return !!localStorage.getItem('auth_token');
   }
 
+  private loadCurrentUser(): void {
+    if (this.hasToken()) {
+      this.getCurrentUser().subscribe({
+        next: (user) => this._currentUser$.next(user),
+        error: (err) => console.error('Failed to load current user', err),
+      });
+    }
+  }
+
+  // Authentication Methods
   login(email: string, password: string): Observable<LoginResponse> {
     const loginRequest: LoginRequest = { email, password };
-    return this.http.post<LoginResponse>(`${this.apiUrl}/login`, loginRequest)
+    return this.http.post<LoginResponse>(`${this.apiUrl}/login`, loginRequest).pipe(
+      tap((response) => {
+        this.handleAuthResponse(response);
+      }),
+      catchError((error) => {
+        console.error('Login failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  register(
+    email: string,
+    username: string,
+    password: string,
+    verificationCode?: string
+  ): Observable<RegisterResponse> {
+    const registerRequest: RegisterRequest = {
+      email,
+      username,
+      password,
+      verificationCode,
+    };
+    return this.http
+      .post<RegisterResponse>(`${this.apiUrl}/register`, registerRequest)
       .pipe(
-        tap(response => {
+        tap((response) => {
+          console.log('Registration successful', response);
+        }),
+        catchError((error) => {
+          console.error('Registration failed', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+
+  logout(): void {
+    const refreshToken = this.getRefreshToken();
+    const request: LogoutRequest = { refreshToken };
+
+    this.clearSession();
+
+    if (refreshToken) {
+      this.http.post(`${this.apiUrl}/logout`, request).subscribe({
+        next: () => {},
+        error: (error) => {
+          console.warn('Logout request failed', error);
+        },
+      });
+    }
+
+    this.router.navigate(['/login']);
+  }
+
+  private clearSession(): void {
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('refresh_token');
+    this._authenticated$.next(false);
+    this._currentUser$.next(null);
+  }
+
+  getCurrentUser(): Observable<UserInfoResponse> {
+    return this.http.get<UserInfoResponse>(`${this.apiUrl}/me`).pipe(
+      tap((user) => {
+        this._currentUser$.next(user);
+      }),
+      catchError((error) => {
+        console.error('Failed to get current user', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  refreshToken(): Observable<RefreshTokenResponse> {
+    const refreshToken = localStorage.getItem('refresh_token');
+    if (!refreshToken) {
+      this.logout();
+      return throwError(() => new Error('No refresh token available'));
+    }
+
+    const request: RefreshTokenRequest = { refreshToken };
+    return this.http
+      .post<RefreshTokenResponse>(`${this.apiUrl}/refresh-token`, request)
+      .pipe(
+        tap((response) => {
           if (response.accessToken) {
             localStorage.setItem('auth_token', response.accessToken);
             this._authenticated$.next(true);
@@ -39,38 +159,57 @@ export class AuthService {
             localStorage.setItem('refresh_token', response.refreshToken);
           }
         }),
-        catchError(error => {
-          console.error('Login failed', error);
-          throw error;
+        catchError((error) => {
+          console.error('Token refresh failed', error);
+          this.logout();
+          return throwError(() => error);
         })
       );
   }
 
-  logout(): void {
-    localStorage.removeItem('auth_token');
-    this._authenticated$.next(false);
-    // Optionally call backend logout endpoint
-    this.http.post(`${this.apiUrl}/logout`, {}).subscribe({
-      error: (err) => console.error('Logout error:', err)
-    });
-  }
-
-  getCurrentUser(): Observable<any> {
-    return this.http.get(`${this.apiUrl}/me`);
-  }
-
-  refreshToken(): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${this.apiUrl}/refresh-token`, {})
+  forgotPassword(email: string): Observable<ForgotPasswordResponse> {
+    const request: ForgotPasswordRequest = { email };
+    return this.http
+      .post<ForgotPasswordResponse>(`${this.apiUrl}/forgot-password`, request)
       .pipe(
-        tap(response => {
-          if (response.accessToken) {
-            localStorage.setItem('auth_token', response.accessToken);
-            this._authenticated$.next(true);
-          }
-          if (response.refreshToken) {
-            localStorage.setItem('refresh_token', response.refreshToken);
-          }
+        catchError((error) => {
+          console.error('Forgot password request failed', error);
+          return throwError(() => error);
         })
       );
+  }
+
+  resetPassword(token: string, newPassword: string): Observable<ResetPasswordResponse> {
+    const request: ResetPasswordRequest = { token, newPassword };
+    return this.http
+      .post<ResetPasswordResponse>(`${this.apiUrl}/reset-password`, request)
+      .pipe(
+        catchError((error) => {
+          console.error('Reset password failed', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+  // Helper Methods
+  private handleAuthResponse(response: LoginResponse): void {
+    if (response.accessToken) {
+      localStorage.setItem('auth_token', response.accessToken);
+      this._authenticated$.next(true);
+    }
+    if (response.refreshToken) {
+      localStorage.setItem('refresh_token', response.refreshToken);
+    }
+    if (response.userInfo) {
+      this._currentUser$.next(response.userInfo);
+    }
+  }
+
+  getAuthToken(): string | null {
+    return localStorage.getItem('auth_token');
+  }
+
+  getRefreshToken(): string | null {
+    return localStorage.getItem('refresh_token');
   }
 }

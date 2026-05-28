@@ -1,7 +1,5 @@
 package com.fpt.ibom.service.impl;
 
-import com.fpt.ibom.service.interfaces.ProfileService;
-
 import org.springframework.stereotype.Service;
 
 import com.fpt.ibom.dto.request.CreateProfileRequest;
@@ -10,6 +8,8 @@ import com.fpt.ibom.entity.Profile;
 import com.fpt.ibom.entity.User;
 import com.fpt.ibom.repository.ProfileRepository;
 import com.fpt.ibom.repository.UserRepository;
+import com.fpt.ibom.service.interfaces.ProfileService;
+
 
 
 @Service
@@ -42,11 +42,7 @@ public class ProfileServiceImpl implements ProfileService {
                 ? userDetails.getUsername()
                 : (principal == null ? null : principal.toString());
 
-        // We rely on the JWT provider claim "userId" when the request is authenticated.
-        // Since the JwtAuthFilter sets a UserDetails principal, we can load the user by username.
-        // For this codebase, UserRepository can be extended to find by username.
-        // NOTE: If you want to use the token claim directly, expose it via JwtTokenProvider.
-        // Here we implement via username lookup.
+        
 
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalStateException("User not found"));
@@ -58,7 +54,6 @@ public class ProfileServiceImpl implements ProfileService {
                     .build();
         }
 
-        // AC1: duplicate check (case-insensitive) for the current user.
         if (profileRepository.existsByUserAndProfilenameIgnoreCase(user, profileName)) {
             return CreateProfileResponse.builder()
                     .message("Profile name already exists.")
@@ -86,4 +81,26 @@ public class ProfileServiceImpl implements ProfileService {
                 .message("Profile created successfully.")
                 .build();
     }
+
+    // @Override
+    // @Transactional
+    // public CopyProfileResponse copyProfile (UUID sourceProfileId, String newProfileName, Long currentUserId){
+    //    Profile source = profileRepository.findById(sourceProfileId)
+    //         .orElseThrow(() -> new RuntimeException("Profile not found"));
+        
+    //     if (profileRepository.existsByProfileNameIgnoreCaseAndOwnerId(newProfileName, currentUserId)) {
+    //                 throw new RuntimeException("Profile name already exists.");
+    //         }
+        
+    //     if (!source.getUser().getId().equals(currentUserId)) {
+    //         throw new AccessDeniedException("You are not allowed to copy this profile.");
+    //     }
+        
+    //     Profile newProfile = new Profile();
+    //     newProfile.setProfilename(newProfileName);
+    //     newProfile.setUser(currentUserId);
+    //     newProfile.setHasPreviewed(false);
+    //     newProfile.setCreatedDate(LocalDateTime.now());
+    //     newProfile.setUpdatedDate(LocalDateTime.now());
+
 }

@@ -1,13 +1,13 @@
 import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule],
+  imports: [CommonModule, FormsModule],
   template: `
     <section class="page form-page">
       <div class="login-container">
@@ -49,9 +49,14 @@ import { AuthService } from '../../core/auth.service';
         <button type="submit" [disabled]="isLoading()">Sign in</button>
       </form>
 
-      <p class="help-text">
-        Try <a routerLink="/dashboard">Dashboard</a> without login for now.
-      </p>
+      <div class="login-actions">
+        <button type="button" class="secondary" (click)="router.navigate(['/register'])">
+          Create account
+        </button>
+        <button type="button" class="secondary" (click)="router.navigate(['/forgot-password'])">
+          Forgot password?
+        </button>
+      </div>
     </section>
   `,
   styles: [
@@ -142,6 +147,23 @@ import { AuthService } from '../../core/auth.service';
         color: #2563eb;
         font-weight: 500;
       }
+
+      .login-actions {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-top: 1rem;
+      }
+
+      .login-actions .secondary {
+        background: #f3f4f6;
+        color: #111827;
+        border: 1px solid #d1d5db;
+      }
+
+      .login-actions .secondary:hover:not(:disabled) {
+        background: #e5e7eb;
+      }
     `
   ]
 })
@@ -151,7 +173,7 @@ export class LoginComponent {
   isLoading = signal(false);
   errorMessage = signal('');
 
-  constructor(private readonly authService: AuthService, private readonly router: Router) { }
+  constructor(private readonly authService: AuthService, public readonly router: Router) { }
 
   onLogin() {
     if (!this.email || !this.password) {
