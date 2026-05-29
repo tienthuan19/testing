@@ -15,7 +15,7 @@ import {
   providedIn: 'root',
 })
 export class ProfileService {
-  private readonly apiUrl = `${environment.apiUrl}/profile`;
+  private readonly apiUrl = `${environment.apiUrl}/profiles`;
 
   constructor(private readonly http: HttpClient) {}
 

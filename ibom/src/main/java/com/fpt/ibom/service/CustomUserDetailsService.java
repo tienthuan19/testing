@@ -1,11 +1,15 @@
 package com.fpt.ibom.service;
 
+import java.util.List;
+
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Service;
 
 import com.fpt.ibom.entity.User;
 import com.fpt.ibom.repository.UserRepository;
+import com.fpt.ibom.security.CustomUserDetails;
 
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
@@ -22,11 +26,13 @@ public class CustomUserDetailsService implements UserDetailsService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        return org.springframework.security.core.userdetails.User
-                .builder()
-                .username(user.getUsername())
-                .password(user.getPassword())
-                .authorities(user.getRole().name()) // IMPORTANT
-                .build();
+        
+        return new CustomUserDetails(
+                    user.getId(),
+                    user.getUsername(),
+                    user.getPassword(),
+                    List.of(new SimpleGrantedAuthority(user.getRole().toString()))
+            );
+
     }
 }

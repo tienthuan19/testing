@@ -44,41 +44,68 @@ import { CreateProfileRequest, CreateProfileResponse } from '../../models/profil
 
       <div class="profile-section">
         <h2>Create New Profile</h2>
-        <form [formGroup]="profileForm" (ngSubmit)="onCreateProfile()" class="form">
-          <div class="form-group">
-            <label>Profile Name</label>
-            <input
-              type="text"
-              formControlName="name"
-              placeholder="Enter profile name"
-            />
-          </div>
+        <button type="button" class="btn-primary" (click)="openCreateOptions()">
+          Create New Profile
+        </button>
 
-          <div class="form-group">
-            <label>Description</label>
-            <textarea
-              formControlName="description"
-              placeholder="Enter profile description"
-              rows="4"
-            ></textarea>
+        <div class="action-card" *ngIf="createFlow() === 'options'">
+          <p>How would you like to create your profile?</p>
+          <div class="option-buttons">
+            <button type="button" class="btn-secondary" (click)="selectCreateBlank()">
+              Create blank
+            </button>
+            <button type="button" class="btn-secondary" (click)="selectCopyFromExisting()">
+              Copy from existed
+            </button>
           </div>
+        </div>
+      </div>
 
-          <div class="error-message" *ngIf="errorMessage()">
-            {{ errorMessage() }}
+      <div class="modal-backdrop" *ngIf="createFlow() === 'blank' || createFlow() === 'copy'">
+        <div class="modal">
+          <h3>{{ createFlow() === 'blank' ? 'Create blank profile' : 'Copy from existing' }}</h3>
+          <form [formGroup]="profileNameForm" (ngSubmit)="saveProfileName()" class="form">
+            <div class="form-group">
+              <label>Profile Name</label>
+              <input
+                type="text"
+                formControlName="profileName"
+                placeholder="Enter profile name"
+                [class.invalid]="profileNameForm.get('profileName')?.invalid && profileNameError()"
+              />
+              <div class="error-message" *ngIf="profileNameError()">
+                {{ profileNameError() }}
+              </div>
+            </div>
+
+            <div class="hint" *ngIf="createFlow() === 'copy'">
+              Copy from existing is not available in this version.
+            </div>
+
+            <div class="modal-actions">
+              <button type="submit" class="btn-primary" [disabled]="isLoading()">
+                {{ isLoading() ? 'Saving...' : 'Save' }}
+              </button>
+              <button type="button" class="btn-secondary" (click)="cancelCreateProfile()">
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="modal-backdrop" *ngIf="createFlow() === 'confirm'">
+        <div class="modal">
+          <p>{{ confirmationMessage() }}</p>
+          <div class="modal-actions">
+            <button type="button" class="btn-primary" [disabled]="isLoading()" (click)="confirmCreateProfile()">
+              Confirm
+            </button>
+            <button type="button" class="btn-secondary" (click)="cancelConfirm()">
+              Cancel
+            </button>
           </div>
-
-          <div class="success-message" *ngIf="successMessage()">
-            {{ successMessage() }}
-          </div>
-
-          <button
-            type="submit"
-            [disabled]="!profileForm.valid || isLoading()"
-            class="btn-primary"
-          >
-            {{ isLoading() ? 'Creating...' : 'Create Profile' }}
-          </button>
-        </form>
+        </div>
       </div>
 
       <div class="profile-section" *ngIf="createdProfile()">
@@ -229,9 +256,76 @@ import { CreateProfileRequest, CreateProfileResponse } from '../../models/profil
         background: #1d4ed8;
       }
 
+      .btn-secondary {
+        padding: 0.75rem 1.5rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.5rem;
+        background: white;
+        color: #0f172a;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.3s, border-color 0.3s;
+        margin-left: 0.75rem;
+      }
+
+      .btn-secondary:hover {
+        background: #f1f5f9;
+        border-color: #94a3b8;
+      }
+
       .btn-primary:disabled {
         background: #cbd5e1;
         cursor: not-allowed;
+      }
+
+      .action-card {
+        margin-top: 1rem;
+        padding: 1rem;
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+      }
+
+      .option-buttons {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 1rem;
+        z-index: 1000;
+      }
+
+      .modal {
+        width: min(500px, 100%);
+        padding: 1.5rem;
+        border-radius: 1rem;
+        background: white;
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+      }
+
+      .modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.75rem;
+        margin-top: 1rem;
+      }
+
+      .hint {
+        margin-top: 0.75rem;
+        color: #475569;
+        font-size: 0.95rem;
+      }
+
+      input.invalid {
+        border-color: #dc2626;
       }
 
       .loading {
@@ -244,20 +338,22 @@ import { CreateProfileRequest, CreateProfileResponse } from '../../models/profil
 export class ProfileComponent implements OnInit, OnDestroy {
   currentUser = signal<UserInfoResponse | null>(null);
   createdProfile = signal<CreateProfileResponse | null>(null);
-  profileForm: FormGroup;
+  profileNameForm: FormGroup;
+  createFlow = signal<'idle' | 'options' | 'blank' | 'copy' | 'confirm'>('idle');
+  profileNameError = signal('');
+  confirmationMessage = signal('');
   isLoading = signal(false);
   errorMessage = signal('');
   successMessage = signal('');
-  private destroy$ = new Subject<void>();
+  private readonly destroy$ = new Subject<void>();
 
   constructor(
-    private authService: AuthService,
-    private profileService: ProfileService,
-    private fb: FormBuilder
+    private readonly authService: AuthService,
+    private readonly profileService: ProfileService,
+    private readonly fb: FormBuilder
   ) {
-    this.profileForm = this.fb.group({
-      name: ['', [Validators.required, Validators.minLength(3)]],
-      description: ['', [Validators.required, Validators.minLength(10)]],
+    this.profileNameForm = this.fb.group({
+      profileName: ['', [Validators.required, Validators.minLength(3)]],
     });
   }
 
@@ -280,36 +376,128 @@ export class ProfileComponent implements OnInit, OnDestroy {
     }
   }
 
-  onCreateProfile(): void {
-    if (!this.profileForm.valid) {
-      this.errorMessage.set('Please fill in all required fields correctly');
+  openCreateOptions(): void {
+    this.createFlow.set('options');
+    this.profileNameForm.reset();
+    this.profileNameError.set('');
+    this.errorMessage.set('');
+    this.successMessage.set('');
+  }
+
+  selectCreateBlank(): void {
+    this.createFlow.set('blank');
+    this.profileNameForm.reset();
+    this.profileNameError.set('');
+    this.errorMessage.set('');
+  }
+
+  selectCopyFromExisting(): void {
+    this.createFlow.set('copy');
+    this.profileNameForm.reset();
+    this.profileNameError.set('');
+    this.errorMessage.set('');
+  }
+
+  cancelCreateProfile(): void {
+    this.createFlow.set('idle');
+    this.profileNameForm.reset();
+    this.profileNameError.set('');
+    this.errorMessage.set('');
+  }
+
+  private buildCreateRequest(confirm = false): CreateProfileRequest {
+    return {
+      profileName: this.profileNameForm.value.profileName?.trim() || '',
+      firstName: '',
+      lastName: '',
+      title: '',
+      yoe: 0,
+      characteristic: '',
+      technical: '',
+      confirmCreation: confirm,
+    };
+  }
+
+  saveProfileName(): void {
+    if (!this.profileNameForm.valid) {
+      this.profileNameError.set('Please enter Profile Name.');
       return;
     }
 
     this.isLoading.set(true);
+    this.profileNameError.set('');
     this.errorMessage.set('');
-    this.successMessage.set('');
 
-    const request: CreateProfileRequest = this.profileForm.value;
+    const request = this.buildCreateRequest(false);
 
     this.profileService.createProfile(request).subscribe({
       next: (response) => {
         this.isLoading.set(false);
-        this.createdProfile.set(response);
-        this.successMessage.set('Profile created successfully!');
-        this.profileForm.reset();
 
-        // Clear success message after 3 seconds
-        setTimeout(() => this.successMessage.set(''), 3000);
+        if (response.userProfile) {
+          this.createdProfile.set(response);
+          this.successMessage.set('Profile created successfully.');
+          this.createFlow.set('idle');
+          this.profileNameForm.reset();
+          setTimeout(() => this.successMessage.set(''), 3000);
+          return;
+        }
+
+        if (response.message === 'You already have 5 profiles. Do you want to create another one?') {
+          this.confirmationMessage.set(response.message);
+          this.createFlow.set('confirm');
+          return;
+        }
+
+        this.profileNameError.set(response.message || 'Please enter Profile Name.');
       },
       error: (err) => {
         this.isLoading.set(false);
         console.error('Create profile error:', err);
-        this.errorMessage.set(
+        this.profileNameError.set(
           err.error?.message || 'Failed to create profile. Please try again.'
         );
       },
     });
+  }
+
+  confirmCreateProfile(): void {
+    this.isLoading.set(true);
+    this.profileNameError.set('');
+    this.errorMessage.set('');
+
+    const request = this.buildCreateRequest(true);
+
+    this.profileService.createProfile(request).subscribe({
+      next: (response) => {
+        this.isLoading.set(false);
+
+        if (response.userProfile) {
+          this.createdProfile.set(response);
+          this.successMessage.set('Profile created successfully.');
+          this.createFlow.set('idle');
+          this.profileNameForm.reset();
+          setTimeout(() => this.successMessage.set(''), 3000);
+          return;
+        }
+
+        this.profileNameError.set(response.message || 'Failed to create profile.');
+        this.createFlow.set('blank');
+      },
+      error: (err) => {
+        this.isLoading.set(false);
+        console.error('Confirm profile creation error:', err);
+        this.profileNameError.set(
+          err.error?.message || 'Failed to create profile. Please try again.'
+        );
+        this.createFlow.set('blank');
+      },
+    });
+  }
+
+  cancelConfirm(): void {
+    this.createFlow.set('blank');
+    this.confirmationMessage.set('');
   }
 
   ngOnDestroy(): void {

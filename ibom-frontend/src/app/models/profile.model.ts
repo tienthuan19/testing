@@ -8,6 +8,7 @@ export interface CreateProfileResponse {
   id?: string;
   message?: string;
   data?: any;
+  userProfile?: Profile;
 }
 
 export interface CopyProfileRequest {

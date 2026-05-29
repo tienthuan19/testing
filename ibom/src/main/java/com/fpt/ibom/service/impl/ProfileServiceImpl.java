@@ -1,9 +1,13 @@
 package com.fpt.ibom.service.impl;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 
 import com.fpt.ibom.dto.request.CreateProfileRequest;
 import com.fpt.ibom.dto.response.CreateProfileResponse;
+import com.fpt.ibom.dto.response.GetProfileResponse;
 import com.fpt.ibom.entity.Profile;
 import com.fpt.ibom.entity.User;
 import com.fpt.ibom.repository.ProfileRepository;
@@ -24,6 +28,103 @@ public class ProfileServiceImpl implements ProfileService {
     }
 
     @Override
+    public Profile getProfileById(java.util.UUID id) {
+        Profile profile = profileRepository.findById(id)
+                .orElseThrow(() -> new java.util.NoSuchElementException("Profile not found"));
+
+        var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new org.springframework.security.access.AccessDeniedException("Not authenticated");
+        }
+
+        Object principal = authentication.getPrincipal();
+        String username = null;
+        if (principal instanceof org.springframework.security.core.userdetails.UserDetails userDetails) {
+            username = userDetails.getUsername(); 
+        } else if (principal != null) {
+            username = principal.toString();
+        }
+
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalStateException("User not found"));
+
+        if (!profile.getUser().getId().equals(user.getId())) {
+            throw new org.springframework.security.access.AccessDeniedException("You do not have permission to access this profile");
+        }
+
+        return profile;
+    }
+
+    @Override
+    public Profile updateProfile(java.util.UUID id, com.fpt.ibom.dto.request.UpdateProfileRequest request) {
+        Profile profile = profileRepository.findById(id)
+                .orElseThrow(() -> new java.util.NoSuchElementException("Profile not found"));
+
+        var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new org.springframework.security.access.AccessDeniedException("Not authenticated");
+        }
+
+        Object principal = authentication.getPrincipal();
+        String username = null;
+        if (principal instanceof org.springframework.security.core.userdetails.UserDetails userDetails) {
+            username = userDetails.getUsername();
+        } else if (principal != null) {
+            username = principal.toString();
+        }
+
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalStateException("User not found"));
+
+        if (!profile.getUser().getId().equals(user.getId())) {
+            throw new org.springframework.security.access.AccessDeniedException("You do not have permission to access this profile");
+        }
+
+        // Trim and validate inputs according to requirements
+        if (request.getFirstName() == null || request.getFirstName().trim().isEmpty()) {
+            throw new IllegalArgumentException("Please enter First Name.");
+        }
+        if (request.getLastName() == null || request.getLastName().trim().isEmpty()) {
+            throw new IllegalArgumentException("Please enter Last Name.");
+        }
+        if (request.getTitle() == null || request.getTitle().trim().isEmpty()) {
+            throw new IllegalArgumentException("Please enter Job Title at FPT Software.");
+        }
+        if (request.getYearsOfExperience() == null || request.getYearsOfExperience() < 0) {
+            throw new IllegalArgumentException("Years of Experience must be a non-negative number.");
+        }
+        if (request.getCharacteristicDescription() == null || request.getCharacteristicDescription().trim().isEmpty()) {
+            throw new IllegalArgumentException("Please enter Personality/Characteristics.");
+        }
+        if (request.getTechnicalDescription() == null || request.getTechnicalDescription().trim().isEmpty()) {
+            throw new IllegalArgumentException("Please enter Technical Summary.");
+        }
+
+        String firstName = request.getFirstName().trim();
+        String lastName = request.getLastName().trim();
+        String title = request.getTitle().trim();
+        String characteristic = request.getCharacteristicDescription().trim();
+        String technical = request.getTechnicalDescription().trim();
+
+        if (firstName.length() > 100 || lastName.length() > 100 || title.length() > 100) {
+            throw new IllegalArgumentException("Maximum 100 characters.");
+        }
+        if (characteristic.length() > 4000 || technical.length() > 4000) {
+            throw new IllegalArgumentException("Maximum 4000 characters.");
+        }
+
+        profile.setFirstname(firstName);
+        profile.setLastname(lastName);
+        profile.setTitle(title);
+        profile.setYearsOfExperience(request.getYearsOfExperience());
+        profile.setCharacteristicDescription(characteristic);
+        profile.setTechnicalDescription(technical);
+        profile.setHasPreviewed(false);
+
+        return profileRepository.save(profile);
+    }
+
+    @Override
     public CreateProfileResponse createProfile (CreateProfileRequest createProfileRequest){
         String profileName = createProfileRequest.getProfileName();
         if (profileName == null || profileName.isBlank()) {
@@ -33,28 +134,26 @@ public class ProfileServiceImpl implements ProfileService {
         }
 
         var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()) {
+        if (authentication == null || !authentication.isAuthenticated() || authentication instanceof org.springframework.security.authentication.AnonymousAuthenticationToken) {
             return CreateProfileResponse.builder().message("Please enter Profile Name.").build();
         }
 
-        Object principal = authentication.getPrincipal();
-        String username = principal instanceof org.springframework.security.core.userdetails.UserDetails userDetails
-                ? userDetails.getUsername()
-                : (principal == null ? null : principal.toString());
-
-        
+        String username = resolveUsername(authentication);
+        if (username == null || username.isBlank()) {
+            return CreateProfileResponse.builder().message("Please enter Profile Name.").build();
+        }
 
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalStateException("User not found"));
+                .orElseThrow(() -> new IllegalStateException("User not found for: " + username));
 
-        // AC2: if user already has 5+ profiles, return warning dialog payload.
-        if (profileRepository.countByUser(user) >= 5) {
+        if (profileRepository.countByUser(user) >= 5 && !Boolean.TRUE.equals(createProfileRequest.getConfirmCreation())) {
             return CreateProfileResponse.builder()
                     .message("You already have 5 profiles. Do you want to create another one?")
                     .build();
         }
 
-        if (profileRepository.existsByUserAndProfilenameIgnoreCase(user, profileName)) {
+        String trimmedName = profileName.trim();
+        if (profileRepository.existsByUserAndProfilenameIgnoreCase(user, trimmedName)) {
             return CreateProfileResponse.builder()
                     .message("Profile name already exists.")
                     .build();
@@ -62,10 +161,13 @@ public class ProfileServiceImpl implements ProfileService {
 
         Profile profile = new Profile();
         profile.setUser(user);
-        profile.setProfilename(profileName);
-        profile.setFirstname(createProfileRequest.getFirstName());
-        profile.setLastname(createProfileRequest.getLastName());
-        // According to AC1, sections must be empty; these lists must be initialized.
+        profile.setProfilename(trimmedName);
+        profile.setFirstname(createProfileRequest.getFirstName() != null ? createProfileRequest.getFirstName().trim() : "");
+        profile.setLastname(createProfileRequest.getLastName() != null ? createProfileRequest.getLastName().trim() : "");
+        profile.setTitle(createProfileRequest.getTitle() != null ? createProfileRequest.getTitle().trim() : "");
+        profile.setYearsOfExperience(createProfileRequest.getYoe());
+        profile.setCharacteristicDescription(createProfileRequest.getCharacteristic() != null ? createProfileRequest.getCharacteristic().trim() : "");
+        profile.setTechnicalDescription(createProfileRequest.getTechnical() != null ? createProfileRequest.getTechnical().trim() : "");
         profile.setProjects(new java.util.ArrayList<>());
         profile.setSkills(new java.util.ArrayList<>());
         profile.setLanguages(new java.util.ArrayList<>());
@@ -82,25 +184,31 @@ public class ProfileServiceImpl implements ProfileService {
                 .build();
     }
 
-    // @Override
-    // @Transactional
-    // public CopyProfileResponse copyProfile (UUID sourceProfileId, String newProfileName, Long currentUserId){
-    //    Profile source = profileRepository.findById(sourceProfileId)
-    //         .orElseThrow(() -> new RuntimeException("Profile not found"));
-        
-    //     if (profileRepository.existsByProfileNameIgnoreCaseAndOwnerId(newProfileName, currentUserId)) {
-    //                 throw new RuntimeException("Profile name already exists.");
-    //         }
-        
-    //     if (!source.getUser().getId().equals(currentUserId)) {
-    //         throw new AccessDeniedException("You are not allowed to copy this profile.");
-    //     }
-        
-    //     Profile newProfile = new Profile();
-    //     newProfile.setProfilename(newProfileName);
-    //     newProfile.setUser(currentUserId);
-    //     newProfile.setHasPreviewed(false);
-    //     newProfile.setCreatedDate(LocalDateTime.now());
-    //     newProfile.setUpdatedDate(LocalDateTime.now());
+    private String resolveUsername(org.springframework.security.core.Authentication authentication) {
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof org.springframework.security.core.userdetails.UserDetails userDetails) {
+            return userDetails.getUsername();
+        }
+        if (principal instanceof String username) {
+            if ("anonymousUser".equals(username)) {
+                return null;
+            }
+            return username;
+        }
+        return null;
+    }
 
+    @Override
+    public List<GetProfileResponse> getProfilesByUserId(Long userId) {
+        List<Profile> userProfilesList = profileRepository.findByUserId(userId);
+        List<GetProfileResponse> getProfileResponses = new ArrayList<>();
+        for (Profile profile : userProfilesList) {
+            String summary = "This is a "+ profile.getTitle() + " profile with " + profile.getYearsOfExperience().toString() + " year(s) of experience";
+            getProfileResponses.add(GetProfileResponse.builder()
+                                                .profile(profile)
+                                                .summary(summary)
+                                                .build());    
+        }
+        return getProfileResponses;
+    }
 }

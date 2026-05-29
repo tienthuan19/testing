@@ -9,7 +9,6 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
-import jakarta.annotation.Generated;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -46,6 +45,9 @@ public class Profile {
 
     @Column(nullable = false)
     private String lastname;
+
+    @Column(name= "title")
+    private String title; 
 
     @Column(name = "years_of_experience", nullable = false)
     private Integer yearsOfExperience;
@@ -110,6 +112,14 @@ public class Profile {
 
     public void setUser(User user) {
         this.user = user;
+    }
+
+    public void setTitle(String title){
+        this.title = title;
+    }
+
+    public String getTitle(){
+        return this.title;
     }
 
     public String getProfilename() {

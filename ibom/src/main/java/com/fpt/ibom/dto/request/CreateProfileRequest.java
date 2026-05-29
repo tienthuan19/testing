@@ -21,4 +21,5 @@ public class CreateProfileRequest {
     private int yoe;
     private String characteristic;
     private String technical;
+    private Boolean confirmCreation;
 }
