@@ -113,6 +113,10 @@ public class ProfileServiceImpl implements ProfileService {
             throw new IllegalArgumentException("Maximum 4000 characters.");
         }
 
+        //DTO Valid
+        //Create generic exception
+        //Logs
+        
         profile.setFirstname(firstName);
         profile.setLastname(lastName);
         profile.setTitle(title);

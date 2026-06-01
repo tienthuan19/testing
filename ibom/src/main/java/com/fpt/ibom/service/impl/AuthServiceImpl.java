@@ -57,7 +57,7 @@ public class AuthServiceImpl implements AuthService {
 
         User user = userOpt.get();
 
-        // Support both bcrypt-hashed passwords and plaintext for development.
+        
         String stored = user.getPassword();
         String supplied = loginRequest.getPassword();
 

@@ -70,9 +70,6 @@ import { AuthService } from '../../core/auth.service';
               (input)="passwordRequirementsShown.set(true)"
               [class.field-invalid]="submitted && !isPasswordValid()"
             />
-            <button type="button" class="eye-button" (click)="toggleShowPassword()" aria-label="Toggle password visibility">
-              {{ showPassword() ? 'Hide' : 'Show' }}
-            </button>
           </div>
         </label>
 
@@ -112,9 +109,6 @@ import { AuthService } from '../../core/auth.service';
               name="confirmPassword"
               [class.field-invalid]="submitted && !!confirmPasswordError()"
             />
-            <button type="button" class="eye-button" (click)="toggleShowConfirmPassword()" aria-label="Toggle confirm password visibility">
-              {{ showConfirmPassword() ? 'Hide' : 'Show' }}
-            </button>
           </div>
         </label>
 
@@ -407,9 +401,10 @@ export class ForgotPasswordComponent {
       next: (response) => {
         this.isLoading.set(false);
         this.step = 2;
-        if (response?.code) {
+        if (response?.verificationCode) {
           // Use server-provided code (backend generated and stored in DB)
-          this.sentCode = response.code;
+          this.sentCode = response.verificationCode;
+          console.log('Verification code (from server):', this.sentCode); // For testing purposes only
           this.sentCodeTimestamp = Date.now();
           this.message.set('Verification code sent. Please check your email.');
         } else {

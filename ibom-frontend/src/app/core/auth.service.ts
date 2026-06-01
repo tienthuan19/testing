@@ -62,7 +62,7 @@ export class AuthService {
     }
   }
 
-  // Authentication Methods
+  // Authentication Methods//api/auth
   login(email: string, password: string): Observable<LoginResponse> {
     const loginRequest: LoginRequest = { email, password };
     return this.http.post<LoginResponse>(`${this.apiUrl}/login`, loginRequest).pipe(

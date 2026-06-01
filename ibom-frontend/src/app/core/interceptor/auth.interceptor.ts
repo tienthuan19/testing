@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Injector } from '@angular/core';
 import {
   HttpRequest,
   HttpHandler,
@@ -14,29 +14,36 @@ import { AuthService } from '../auth.service';
 export class AuthInterceptor implements HttpInterceptor {
   private isRefreshing = false;
 
-  constructor(private authService: AuthService) {}
+  constructor(private injector: Injector) {}
 
   intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
-    const token = localStorage.getItem('auth_token');
 
-    if (token && !request.url.includes('/login') && !request.url.includes('/register')) {
+    const token = localStorage.getItem('accessToken');
+
+    if (token && !request.url.includes('/api/auth/')) {
       request = this.addToken(request, token);
     }
 
     return next.handle(request).pipe(
       catchError((error: HttpErrorResponse) => {
+
         if (error.status === 401 && !this.isRefreshing) {
           this.isRefreshing = true;
 
-          return this.authService.refreshToken().pipe(
-            switchMap((response) => {
+          const authService = this.injector.get(AuthService);
+
+          return authService.refreshToken().pipe(
+            switchMap((response: any) => {
               this.isRefreshing = false;
+
               const newToken = response.accessToken;
+              localStorage.setItem('accessToken', newToken);
+
               return next.handle(this.addToken(request, newToken));
             }),
             catchError((err) => {
               this.isRefreshing = false;
-              this.authService.logout();
+              authService.logout();
               return throwError(() => err);
             })
           );

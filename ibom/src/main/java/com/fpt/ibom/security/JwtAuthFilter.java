@@ -29,7 +29,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return request.getRequestURI().startsWith("/api/auth/");
+        return request.getRequestURI().startsWith("/api/auth/") || request.getMethod().equals("OPTIONS");
     }
 
 
@@ -39,15 +39,20 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                                     FilterChain filterChain)
             throws ServletException, IOException {
 
+        
+        System.out.println("---- JWT FILTER ----");
+        System.out.println("URI: " + request.getRequestURI());
+        System.out.println("Authorization Header: " + request.getHeader("Authorization"));
+
         //1. Get token from header
         String token = getTokenFromRequest(request);
-        
+        System.out.println("Extracted Token: " + token);
         //2. Validate token
         if (token != null && jwtTokenProvider.validateToken(token)) {
-
+            
             // 3. Extract username
             String username = jwtTokenProvider.getUsernameFromToken(token);
-
+            System.out.println("Username from token: " + username);
             //4. Load user from DB
             UserDetails userDetails = userDetailsService.loadUserByUsername(username);
 

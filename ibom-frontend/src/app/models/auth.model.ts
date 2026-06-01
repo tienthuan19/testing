@@ -54,7 +54,7 @@ export interface ForgotPasswordRequest {
 
 export interface ForgotPasswordResponse {
   message: string;
-  code?: string;
+  verificationCode?: string;
 }
 
 // Reset Password

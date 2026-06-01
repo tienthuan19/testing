@@ -81,7 +81,6 @@ public class AuthController {
 
     @PostMapping("/reset-password")
     public ResponseEntity<ResetPasswordResponse> resetPassword(@RequestBody ResetPasswordRequest request) {
-        // Implementation for reset password
         ResetPasswordResponse response = authService.resetPassword(request);
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }

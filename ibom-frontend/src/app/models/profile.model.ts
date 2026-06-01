@@ -23,8 +23,22 @@ export interface CopyProfileResponse {
 
 export interface Profile {
   id: string;
-  name: string;
+  profilename?: string;
+  name?: string;
+  firstname?: string;
+  lastname?: string;
+  title?: string;
+  yearsOfExperience?: number;
+  characteristic?: string;
+  characteristicDescription?: string;
+  technical?: string;
+  technicalDescription?: string;
   createdAt?: string;
   updatedAt?: string;
   [key: string]: any;
+}
+
+export interface GetProfileResponse {
+  profile?: Profile;
+  summary?: string;
 }

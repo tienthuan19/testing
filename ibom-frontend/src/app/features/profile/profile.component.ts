@@ -115,7 +115,52 @@ import { CreateProfileRequest, CreateProfileResponse } from '../../models/profil
             <span class="label">Profile ID:</span>
             <span class="value">{{ createdProfile()?.id }}</span>
           </div>
-          <p class="message">{{ createdProfile()?.message }}</p>
+          <div class="info-row" *ngIf="createdProfile()?.userProfile">
+            <span class="label">Profile Name:</span>
+            <span class="value">{{ createdProfile()?.userProfile?.name }}</span>
+          </div>
+          <div class="info-row" *ngIf="createdProfile()?.userProfile?.createdAt">
+            <span class="label">Created At:</span>
+            <span class="value">{{ createdProfile()?.userProfile?.createdAt | date: 'short' }}</span>
+          </div>
+          <div class="info-row" *ngIf="createdProfile()?.userProfile?.updatedAt">
+            <span class="label">Updated At:</span>
+            <span class="value">{{ createdProfile()?.userProfile?.updatedAt | date: 'short' }}</span>
+          </div>
+          <p class="message" *ngIf="createdProfile()?.message">{{ createdProfile()?.message }}</p>
+          <p class="success-message">Profile successfully created!</p>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <h2>My Profiles</h2>
+        <div *ngIf="isLoadingProfiles()" class="loading">
+          Loading profiles...
+        </div>
+        <div *ngIf="!isLoadingProfiles() && userProfiles().length === 0" class="info-card">
+          <p class="message">No profiles created yet.</p>
+        </div>
+        <div *ngIf="!isLoadingProfiles() && userProfiles().length > 0" class="profiles-list">
+          <div *ngFor="let profile of userProfiles()" class="profile-item">
+            <div class="info-card">
+              <div class="info-row">
+                <span class="label">Profile Name:</span>
+                <span class="value">{{ profile.profilename || profile.name }}</span>
+              </div>
+              <div class="info-row" *ngIf="profile.title">
+                <span class="label">Title:</span>
+                <span class="value">{{ profile.title }}</span>
+              </div>
+              <div class="info-row" *ngIf="profile.characteristicDescription || profile.characteristic">
+                <span class="label">Summary:</span>
+                <span class="value">{{ profile.characteristicDescription || profile.characteristic }}</span>
+              </div>
+              <div class="info-row" *ngIf="profile.createdAt">
+                <span class="label">Created:</span>
+                <span class="value">{{ profile.createdAt | date: 'short' }}</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -332,17 +377,39 @@ import { CreateProfileRequest, CreateProfileResponse } from '../../models/profil
         color: #64748b;
         font-style: italic;
       }
+
+      .profiles-list {
+        display: grid;
+        gap: 1rem;
+      }
+
+      .profile-item {
+        border-radius: 0.75rem;
+        overflow: hidden;
+      }
+
+      .profile-item .info-card {
+        border: 2px solid #e2e8f0;
+        transition: border-color 0.3s, box-shadow 0.3s;
+      }
+
+      .profile-item .info-card:hover {
+        border-color: #2563eb;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.1);
+      }
     `
   ]
 })
 export class ProfileComponent implements OnInit, OnDestroy {
   currentUser = signal<UserInfoResponse | null>(null);
   createdProfile = signal<CreateProfileResponse | null>(null);
+  userProfiles = signal<any[]>([]);
   profileNameForm: FormGroup;
   createFlow = signal<'idle' | 'options' | 'blank' | 'copy' | 'confirm'>('idle');
   profileNameError = signal('');
   confirmationMessage = signal('');
   isLoading = signal(false);
+  isLoadingProfiles = signal(false);
   errorMessage = signal('');
   successMessage = signal('');
   private readonly destroy$ = new Subject<void>();
@@ -364,15 +431,21 @@ export class ProfileComponent implements OnInit, OnDestroy {
       .subscribe((user) => {
         if (user) {
           this.currentUser.set(user);
+          this.loadUserProfiles();
         }
       });
 
     // Load current user if not already loaded
     if (!this.currentUser()) {
       this.authService.getCurrentUser().subscribe({
-        next: (user) => this.currentUser.set(user),
+        next: (user) => {
+          this.currentUser.set(user);
+          this.loadUserProfiles();
+        },
         error: (err) => console.error('Failed to load user:', err),
       });
+    } else {
+      this.loadUserProfiles();
     }
   }
 
@@ -498,6 +571,22 @@ export class ProfileComponent implements OnInit, OnDestroy {
   cancelConfirm(): void {
     this.createFlow.set('blank');
     this.confirmationMessage.set('');
+  }
+
+  loadUserProfiles(): void {
+    this.isLoadingProfiles.set(true);
+    this.profileService.getMyProfiles().subscribe({
+      next: (responses) => {
+        this.isLoadingProfiles.set(false);
+        // Unwrap profiles from GetProfileResponse
+        const profiles = responses.map(r => r.profile).filter(p => p !== undefined && p !== null);
+        this.userProfiles.set(profiles as any[]);
+      },
+      error: (err) => {
+        this.isLoadingProfiles.set(false);
+        console.error('Failed to load profiles:', err);
+      },
+    });
   }
 
   ngOnDestroy(): void {

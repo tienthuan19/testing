@@ -188,6 +188,7 @@ export class LoginComponent {
       next: (response) => {
         this.isLoading.set(false);
         if (response.accessToken) {
+          localStorage.setItem('accessToken', response.accessToken);
           this.router.navigate(['/dashboard']);
         } else {
           this.errorMessage.set(response.message || 'Login failed');

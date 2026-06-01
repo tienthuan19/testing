@@ -9,6 +9,7 @@ import {
   CopyProfileRequest,
   CopyProfileResponse,
   Profile,
+  GetProfileResponse,
 } from '../../models/profile.model';
 
 @Injectable({
@@ -61,6 +62,15 @@ export class ProfileService {
     return this.http.delete(`${this.apiUrl}/${id}`).pipe(
       catchError((error) => {
         console.error('Delete profile failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  getMyProfiles(): Observable<GetProfileResponse[]> {
+    return this.http.get<GetProfileResponse[]>(`${this.apiUrl}/me`).pipe(
+      catchError((error) => {
+        console.error('Get my profiles failed', error);
         return throwError(() => error);
       })
     );
