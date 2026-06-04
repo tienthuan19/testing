@@ -1,5 +1,7 @@
 package com.fpt.ibom.entity.master;
 
+import java.time.LocalDateTime;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -24,16 +26,10 @@ public class MasterLanguage {
     @Column(name="name", nullable = false, unique = true)
     private String name;
 
+    @Column(name = "created_By")
+    private String createdBy;
 
-    //Getters/Setters
-    public Long getId() {
-        return id;
-    }
-    public String getName() {
-        return name;
-    }
-    public void setName(String name) {
-        this.name = name;
-    }
+    @Column(name = "created_At")
+    private LocalDateTime createdAt;
 
 }

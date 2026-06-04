@@ -8,7 +8,7 @@ import { AuthService } from '../core/auth.service';
   imports: [RouterLink],
   template: `
     <nav class="nav-bar">
-      <a class="brand" routerLink="/dashboard">IBOM</a>
+      <a class="brand" routerLink="/dashboard">iBOM</a>
       <div class="nav-links">
         <a routerLink="/dashboard">Home</a>
         <a routerLink="/members">Members</a>

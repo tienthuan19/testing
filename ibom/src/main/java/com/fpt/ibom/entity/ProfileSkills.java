@@ -1,6 +1,6 @@
 package com.fpt.ibom.entity;
 
-import com.fpt.ibom.entity.master.MasterSkill;
+import com.fpt.ibom.entity.master.MasterSkills;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -18,7 +18,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "profile_skills")
 @NoArgsConstructor
 @AllArgsConstructor
-public class ProfileSkill {
+public class ProfileSkills {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -31,7 +31,7 @@ public class ProfileSkill {
     // Many profile skills belong to ONE master skill
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "skill_id", nullable = false)
-    private MasterSkill skill;
+    private MasterSkills skill;
     
     @Column(name = "experience_years", nullable = false)
     private int experienceYears;
@@ -50,10 +50,10 @@ public class ProfileSkill {
         this.profile = profile;
     }
 
-    public MasterSkill getSkill() {
+    public MasterSkills getSkill() {
         return skill;
     }
-    public void setSkill(MasterSkill skill) {
+    public void setSkill(MasterSkills skill) {
         this.skill = skill;
     }
 

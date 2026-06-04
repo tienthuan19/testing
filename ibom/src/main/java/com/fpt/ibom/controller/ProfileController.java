@@ -15,15 +15,22 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fpt.ibom.dto.request.*;
+import com.fpt.ibom.dto.response.*;
+
+import com.fpt.ibom.dto.request.CreateProfileEducationRequest;
 import com.fpt.ibom.dto.request.CreateProfileRequest;
-import com.fpt.ibom.dto.request.UpdateProfileRequest;
+import com.fpt.ibom.dto.request.UpdateAboutMeRequest;
+import com.fpt.ibom.dto.response.CreateProfileEducationResponse;
 import com.fpt.ibom.dto.response.CreateProfileResponse;
 import com.fpt.ibom.dto.response.GetProfileResponse;
+import com.fpt.ibom.dto.response.ViewProfileResponse;
 import com.fpt.ibom.entity.Profile;
 import com.fpt.ibom.entity.User;
 import com.fpt.ibom.repository.UserRepository;
 import com.fpt.ibom.service.interfaces.ProfileService;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -68,6 +75,7 @@ public class ProfileController {
         return null;
     }
 
+    
     @PostMapping("")
     public ResponseEntity<CreateProfileResponse> createProfile(@RequestBody CreateProfileRequest request) {
         CreateProfileResponse response = profileService.createProfile(request);
@@ -85,7 +93,7 @@ public class ProfileController {
     @GetMapping("/{id}")
     public ResponseEntity<Object> getProfileById(@PathVariable("id") UUID id) {
         try {
-            Profile profile = profileService.getProfileById(id);
+            ViewProfileResponse profile = profileService.getProfileById(id);
             return ResponseEntity.ok(profile);
         } catch (java.util.NoSuchElementException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(java.util.Map.of("message", "Profile not found"));
@@ -95,9 +103,10 @@ public class ProfileController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Object> updateProfile(@PathVariable("id") UUID id, @RequestBody UpdateProfileRequest request) {
+    public ResponseEntity<Object> updateAboutMe(@PathVariable("id") UUID id,
+                                                @Valid @RequestBody UpdateAboutMeRequest request) {
         try {
-            Profile updated = profileService.updateProfile(id, request);
+            Profile updated = profileService.updateAboutMe(id, request);
             return ResponseEntity.ok(updated);
         } catch (java.util.NoSuchElementException e) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(java.util.Map.of("message", "Profile not found"));
@@ -107,4 +116,38 @@ public class ProfileController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(java.util.Map.of("message", e.getMessage()));
         }
     }
+
+    // @DeleteMapping("/{id}")
+    // public ResponseEntity<Object> deleteProfile(@PathVariable("id") UUID id) {
+    //     try {
+    //         profileService.deleteProfile(id);
+    //         return ResponseEntity.ok().build();
+    //     } catch (java.util.NoSuchElementException e) {
+    //         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(java.util.Map.of("message", "Profile not found"));
+    //     } catch (AccessDeniedException e) {
+    //         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(java.util.Map.of("message", "You do not have permission to access this profile"));
+    //     }
+    // }
+
+    @PostMapping("/{id}/educations")
+    public ResponseEntity<CreateProfileEducationResponse> createProfileEducation (@PathVariable("id") UUID id, 
+                                                                                  @Valid @RequestBody CreateProfileEducationRequest request){
+        
+    CreateProfileEducationResponse response = profileService.createProfileEducation(id, request);
+
+    return ResponseEntity.status(HttpStatus.CREATED).body(response);
+                                                                            
+    }
+    
+    @PutMapping("/{id}/educations/{eduId}")
+    public ResponseEntity<UpdateProfileEducationResponse> updateProfileEducation(
+        @PathVariable UUID id,
+        @PathVariable Long eduId,
+        @Valid @RequestBody UpdateProfileEducationRequest request) {
+
+        UpdateProfileEducationResponse response = profileService.updateProfileEducation(id, eduId, request);
+
+    return ResponseEntity.status(HttpStatus.OK).body(response);
+}
+
 }

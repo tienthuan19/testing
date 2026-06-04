@@ -4,63 +4,116 @@ import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import {
-  MasterData,
-  CreateMasterDataRequest,
-  UpdateMasterDataRequest,
-  MasterDataListResponse,
-  MasterDataResponse,
+  BaseMasterData,
+  MasterSkill,
+  MasterLanguage,
+  CreateMasterRequest,
+  UpdateMasterRequest,
+  MasterListResponse,
+  MasterResponse
 } from '../../models/master-data.model';
 
 @Injectable({
   providedIn: 'root',
 })
 export class MasterDataService {
-  private readonly apiUrl = `${environment.apiUrl}/master-data`;
+  private readonly apiUrl = `${environment.apiUrl}/master`;
 
   constructor(private readonly http: HttpClient) {}
 
-  getMasterDataList(): Observable<MasterDataListResponse> {
-    return this.http.get<MasterDataListResponse>(`${this.apiUrl}`).pipe(
+  getMasterSkillsList(): Observable<MasterSkill[]> {
+    return this.http.get<MasterSkill[]>(`${this.apiUrl}/skills`).pipe(
       catchError((error) => {
-        console.error('Get master data failed', error);
+        console.error('Get master skills failed', error);
         return throwError(() => error);
       })
     );
   }
 
-  getMasterDataById(id: string): Observable<MasterDataResponse> {
-    return this.http.get<MasterDataResponse>(`${this.apiUrl}/${id}`).pipe(
+  getMasterLanguageList(): Observable<MasterLanguage[]> {
+    return this.http.get<MasterLanguage[]>(`${this.apiUrl}/languages`).pipe(
       catchError((error) => {
-        console.error('Get master data failed', error);
+        console.error('Get master languages failed', error);
         return throwError(() => error);
       })
     );
   }
 
-  createMasterData(request: CreateMasterDataRequest): Observable<MasterDataResponse> {
-    return this.http.post<MasterDataResponse>(`${this.apiUrl}`, request).pipe(
+
+  getSkillById(id: number): Observable<MasterResponse<MasterSkill>> {
+      return this.http.get<MasterResponse<MasterSkill>>(`${this.apiUrl}/skills/${id}`).pipe(
       catchError((error) => {
-        console.error('Create master data failed', error);
+        console.error('Get master skills by ID failed', error);
+        return throwError(() => error);
+      })
+      );
+  }
+
+  getLanguageById(id: number): Observable<MasterResponse<MasterLanguage>> {
+    return this.http.get<MasterResponse<MasterLanguage>>(`${this.apiUrl}/languages/${id}`).pipe(
+    catchError((error) => {
+        console.error('Get master languages by ID failed', error);
         return throwError(() => error);
       })
     );
   }
 
-  updateMasterData(id: string, request: UpdateMasterDataRequest): Observable<MasterDataResponse> {
-    return this.http.put<MasterDataResponse>(`${this.apiUrl}/${id}`, request).pipe(
+
+  createMasterLanguages(request: CreateMasterRequest): Observable<MasterResponse<MasterLanguage>> {
+    return this.http.post<MasterResponse<MasterLanguage>>(`${this.apiUrl}/languages`, request).pipe(
       catchError((error) => {
-        console.error('Update master data failed', error);
+        console.error('Create master languages failed', error);
         return throwError(() => error);
       })
     );
   }
 
-  deleteMasterData(id: string): Observable<any> {
-    return this.http.delete(`${this.apiUrl}/${id}`).pipe(
+  createMasterSkills(request: CreateMasterRequest): Observable<MasterResponse<MasterSkill>> {
+    return this.http.post<MasterResponse<MasterSkill>>(`${this.apiUrl}/skills`, request).pipe(
       catchError((error) => {
-        console.error('Delete master data failed', error);
+        console.error('Create master skills failed', error);
         return throwError(() => error);
       })
     );
   }
+
+
+
+  updateMasterLanguages(id: number, request: UpdateMasterRequest): Observable<MasterResponse<MasterLanguage>> {
+    return this.http.put<MasterResponse<MasterLanguage>>(`${this.apiUrl}/languages/${id}`, request).pipe(
+      catchError((error) => {
+        console.error('Update master languages failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  updateMasterSkills(id: number, request: UpdateMasterRequest): Observable<MasterResponse<MasterSkill>> {
+    return this.http.put<MasterResponse<MasterSkill>>(`${this.apiUrl}/skills/${id}`, request).pipe(
+      catchError((error) => {
+        console.error('Update master skills failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  deleteMasterSkill(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/skills/${id}`).pipe(
+      catchError((error) => {
+        console.error('Delete master skills failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  deleteMasterLanguage(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/languages/${id}`).pipe(
+      catchError((error) => {
+        console.error('Delete master languages failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+
 }

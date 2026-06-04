@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, throwError } from 'rxjs';
+import { Observable, throwError, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import {
@@ -71,6 +71,60 @@ export class ProfileService {
     return this.http.get<GetProfileResponse[]>(`${this.apiUrl}/me`).pipe(
       catchError((error) => {
         console.error('Get my profiles failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  getProfileAbout(profileId: string): Observable<any> {
+    return of({}).pipe(
+      catchError((error) => {
+        console.error('Get profile about failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  getProfileEducation(profileId: string): Observable<any[]> {
+    return of([]).pipe(
+      catchError((error) => {
+        console.error('Get profile education failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  getProfileLanguage(profileId: string): Observable<any[]> {
+    return of([]).pipe(
+      catchError((error) => {
+        console.error('Get profile language failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  getProfileCertificate(profileId: string): Observable<any[]> {
+    return of([]).pipe(
+      catchError((error) => {
+        console.error('Get profile certificate failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  getProfileProject(profileId: string): Observable<any[]> {
+    return of([]).pipe(
+      catchError((error) => {
+        console.error('Get profile project failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  getProfileSkills(profileId: string): Observable<any[]> {
+    return of([]).pipe(
+      catchError((error) => {
+        console.error('Get profile skills failed', error);
         return throwError(() => error);
       })
     );

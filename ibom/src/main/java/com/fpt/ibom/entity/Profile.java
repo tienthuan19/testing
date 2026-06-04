@@ -36,6 +36,7 @@ public class Profile {
     //Many profiles belong to ONE user
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
+    @JsonIgnore
     private User user;
 
     @Column(nullable = false)
@@ -77,7 +78,7 @@ public class Profile {
 
     @JsonIgnore
     @OneToMany(mappedBy = "profile", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<ProfileSkill> skills;
+    private List<ProfileSkills> skills;
     
     @JsonIgnore
     @OneToMany(mappedBy = "profile", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -201,10 +202,10 @@ public class Profile {
         this.projects = projects;
     }
     
-    public List<ProfileSkill> getSkills() {
+    public List<ProfileSkills> getSkills() {
         return skills;
     }
-    public void setSkills(List<ProfileSkill> skills) {
+    public void setSkills(List<ProfileSkills> skills) {
         this.skills = skills;
     }
 

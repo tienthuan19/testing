@@ -2,33 +2,42 @@ package com.fpt.ibom.service.impl;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
+
+import com.fpt.ibom.exception.BadRequestException;
 
 import org.springframework.stereotype.Service;
-
+import org.springframework.security.access.AccessDeniedException;
+import com.fpt.ibom.dto.response.*;
+import com.fpt.ibom.dto.request.CreateProfileEducationRequest;
 import com.fpt.ibom.dto.request.CreateProfileRequest;
-import com.fpt.ibom.dto.response.CreateProfileResponse;
-import com.fpt.ibom.dto.response.GetProfileResponse;
+import com.fpt.ibom.dto.request.UpdateProfileEducationRequest;
+import com.fpt.ibom.entity.Education;
 import com.fpt.ibom.entity.Profile;
 import com.fpt.ibom.entity.User;
+import com.fpt.ibom.exception.ResourceNotFoundException;
+import com.fpt.ibom.mapper.ProfileMapper;
 import com.fpt.ibom.repository.ProfileRepository;
 import com.fpt.ibom.repository.UserRepository;
+import com.fpt.ibom.repository.EducationRepository;
 import com.fpt.ibom.service.interfaces.ProfileService;
 
-
-
+import jakarta.transaction.Transactional;
 @Service
 public class ProfileServiceImpl implements ProfileService {
 
     private final UserRepository userRepository;
     private final ProfileRepository profileRepository;
+    private final EducationRepository educationRepository;
 
-    public ProfileServiceImpl(UserRepository userRepository, ProfileRepository profileRepository) {
+    public ProfileServiceImpl(UserRepository userRepository, ProfileRepository profileRepository, EducationRepository educationRepository) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
+        this.educationRepository = educationRepository;
     }
 
     @Override
-    public Profile getProfileById(java.util.UUID id) {
+    public ViewProfileResponse getProfileById(java.util.UUID id) {
         Profile profile = profileRepository.findById(id)
                 .orElseThrow(() -> new java.util.NoSuchElementException("Profile not found"));
 
@@ -52,11 +61,11 @@ public class ProfileServiceImpl implements ProfileService {
             throw new org.springframework.security.access.AccessDeniedException("You do not have permission to access this profile");
         }
 
-        return profile;
+        return ProfileMapper.mapToResponse(profile);
     }
 
     @Override
-    public Profile updateProfile(java.util.UUID id, com.fpt.ibom.dto.request.UpdateProfileRequest request) {
+    public Profile updateAboutMe(java.util.UUID id, com.fpt.ibom.dto.request.UpdateAboutMeRequest request) {
         Profile profile = profileRepository.findById(id)
                 .orElseThrow(() -> new java.util.NoSuchElementException("Profile not found"));
 
@@ -77,27 +86,7 @@ public class ProfileServiceImpl implements ProfileService {
                 .orElseThrow(() -> new IllegalStateException("User not found"));
 
         if (!profile.getUser().getId().equals(user.getId())) {
-            throw new org.springframework.security.access.AccessDeniedException("You do not have permission to access this profile");
-        }
-
-        // Trim and validate inputs according to requirements
-        if (request.getFirstName() == null || request.getFirstName().trim().isEmpty()) {
-            throw new IllegalArgumentException("Please enter First Name.");
-        }
-        if (request.getLastName() == null || request.getLastName().trim().isEmpty()) {
-            throw new IllegalArgumentException("Please enter Last Name.");
-        }
-        if (request.getTitle() == null || request.getTitle().trim().isEmpty()) {
-            throw new IllegalArgumentException("Please enter Job Title at FPT Software.");
-        }
-        if (request.getYearsOfExperience() == null || request.getYearsOfExperience() < 0) {
-            throw new IllegalArgumentException("Years of Experience must be a non-negative number.");
-        }
-        if (request.getCharacteristicDescription() == null || request.getCharacteristicDescription().trim().isEmpty()) {
-            throw new IllegalArgumentException("Please enter Personality/Characteristics.");
-        }
-        if (request.getTechnicalDescription() == null || request.getTechnicalDescription().trim().isEmpty()) {
-            throw new IllegalArgumentException("Please enter Technical Summary.");
+            throw new AccessDeniedException("You do not have permission to access this profile");
         }
 
         String firstName = request.getFirstName().trim();
@@ -105,13 +94,6 @@ public class ProfileServiceImpl implements ProfileService {
         String title = request.getTitle().trim();
         String characteristic = request.getCharacteristicDescription().trim();
         String technical = request.getTechnicalDescription().trim();
-
-        if (firstName.length() > 100 || lastName.length() > 100 || title.length() > 100) {
-            throw new IllegalArgumentException("Maximum 100 characters.");
-        }
-        if (characteristic.length() > 4000 || technical.length() > 4000) {
-            throw new IllegalArgumentException("Maximum 4000 characters.");
-        }
 
         //DTO Valid
         //Create generic exception
@@ -139,8 +121,9 @@ public class ProfileServiceImpl implements ProfileService {
 
         var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated() || authentication instanceof org.springframework.security.authentication.AnonymousAuthenticationToken) {
-            return CreateProfileResponse.builder().message("Please enter Profile Name.").build();
+            return CreateProfileResponse.builder().message("Not Available").build();
         }
+       
 
         String username = resolveUsername(authentication);
         if (username == null || username.isBlank()) {
@@ -155,6 +138,7 @@ public class ProfileServiceImpl implements ProfileService {
                     .message("You already have 5 profiles. Do you want to create another one?")
                     .build();
         }
+
 
         String trimmedName = profileName.trim();
         if (profileRepository.existsByUserAndProfilenameIgnoreCase(user, trimmedName)) {
@@ -215,4 +199,94 @@ public class ProfileServiceImpl implements ProfileService {
         }
         return getProfileResponses;
     }
+
+    @Override
+    public CreateProfileEducationResponse createProfileEducation (UUID profileId, CreateProfileEducationRequest request){
+        
+        // 1. Validate profile exists
+        Profile profile = profileRepository.findById(profileId)
+                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
+
+        if (request.getIsCompleted() && request.getEndDate() == null) {
+            throw new BadRequestException("End date is required when education is completed");
+        }
+
+        if (request.getEndDate() != null &&
+            request.getEndDate().isBefore(request.getStartDate())) {
+            throw new BadRequestException("End date must be after start date");
+        }
+
+        Education education = Education.builder()
+                    .profile(profile)
+                    .schoolName(request.getSchoolName())
+                    .degree(request.getDegree())
+                    .fieldOfStudy(request.getFieldOfStudy())
+                    .isCompleted(request.getIsCompleted())
+                    .startDate(request.getStartDate())
+                    .endDate(request.getEndDate())
+                    .build();
+
+        educationRepository.save(education);
+
+        return CreateProfileEducationResponse.builder()
+                                            .id(education.getProfile().getId())
+                                            .schoolName(education.getSchoolName())
+                                            .degree(education.getDegree())
+                                            .fieldOfStudy(education.getFieldOfStudy())
+                                            .isCompleted(education.getIsCompleted())
+                                            .startDate(education.getStartDate())
+                                            .endDate(education.getEndDate())
+                                            .build();
+    }
+
+    @Override
+    @Transactional
+    public UpdateProfileEducationResponse updateProfileEducation (UUID profileId, Long eduId, UpdateProfileEducationRequest request){
+        
+        Profile profile = profileRepository.findById(profileId)
+                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
+
+        // 2. Validate education belongs to profile
+        Education education = educationRepository.findById(eduId)
+                .orElseThrow(() -> new ResourceNotFoundException("Education not found"));
+
+        if (!education.getProfile().getId().equals(profileId)) {
+            throw new BadRequestException("Education does not belong to this profile");
+        }
+
+        // 3. Business validation
+        if (request.getIsCompleted() && request.getEndDate() == null) {
+            throw new BadRequestException("End date is required when completed");
+        }
+
+        if (request.getEndDate() != null &&
+            request.getEndDate().isBefore(request.getStartDate())) {
+            throw new BadRequestException("End date must be after start date");
+        }
+
+        // 4. Update fields
+        education.setSchoolName(request.getSchoolName());
+        education.setDegree(request.getDegree());
+        education.setFieldOfStudy(request.getFieldOfStudy());
+        education.setIsCompleted(request.getIsCompleted());
+        education.setStartDate(request.getStartDate());
+        education.setEndDate(request.getEndDate());
+
+        // 5. Save
+        educationRepository.save(education);
+
+        // 6. Map response
+        return UpdateProfileEducationResponse.builder()
+                .education(EducationResponse.builder()
+                        .id(education.getProfile().getId())
+                        .schoolname(education.getSchoolName())
+                        .degree(education.getDegree())
+                        .fieldOfStudy(education.getFieldOfStudy())
+                        .isCompleted(education.getIsCompleted())
+                        .startDate(education.getStartDate())
+                        .endDate(education.getEndDate())
+                        .build())
+                .build();
+
+        }
 }

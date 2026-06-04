@@ -1,46 +1,39 @@
 // Master Data Models
 
-export interface MasterData {
-  id: string;
-  key: string;
-  value: string;
-  category?: string;
-  description?: string;
-  status?: string;
+export interface BaseMasterData {
+  id: number;
+  name: string;
+  createdBy?: string;
   createdAt?: string;
-  updatedAt?: string;
-  [key: string]: any;
 }
 
-export interface CreateMasterDataRequest {
-  key: string;
-  value: string;
-  category?: string;
-  description?: string;
-  [key: string]: any;
+
+export interface MasterSkill extends BaseMasterData {}
+
+export interface MasterLanguage extends BaseMasterData {}
+
+
+
+export interface CreateMasterRequest {
+  name: string;
 }
 
-export interface UpdateMasterDataRequest {
-  key?: string;
-  value?: string;
-  category?: string;
-  description?: string;
-  status?: string;
-  [key: string]: any;
+
+
+export interface UpdateMasterRequest {
+  name?: string;
 }
 
-export interface MasterDataListResponse {
-  data: MasterData[];
+
+export interface MasterListResponse<T> {
+  data: T[];
   total?: number;
-  page?: number;
-  pageSize?: number;
   message?: string;
-  [key: string]: any;
 }
 
-export interface MasterDataResponse {
-  id?: string;
+
+export interface MasterResponse<T> {
+  data?: T;
   message?: string;
-  data?: MasterData;
-  [key: string]: any;
 }
+

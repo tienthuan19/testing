@@ -115,13 +115,6 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public RegisterResponse register(RegisterRequest registerRequest) {
         String verificationCode = "ABC123"; 
-        if (!registerRequest.getEmail().contains("@fpt.com") && !registerRequest.getEmail().contains("@fsoft.com")) {
-            throw new IllegalArgumentException("Invalid email format.");
-        }
-
-        if (!registerRequest.getPassword().matches("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{8,}$")) {
-            throw new IllegalArgumentException("Password does not meet required criteria");
-        }
         if (userRepository.findByEmail(registerRequest.getEmail()).isPresent()) {
             throw new IllegalArgumentException("Email is already in use.");
         }
@@ -140,7 +133,6 @@ public class AuthServiceImpl implements AuthService {
 
         userRepository.save(newUser);
         
-
         return RegisterResponse.builder()
             .user(newUser)
             .message("Registration successful")
