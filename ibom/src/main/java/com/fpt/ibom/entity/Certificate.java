@@ -13,9 +13,11 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.NoArgsConstructor;
 
 @Entity
+@Builder
 @Table(name = "certificates")
 @NoArgsConstructor
 @AllArgsConstructor
@@ -31,14 +33,10 @@ public class Certificate {
     @Column(name = "name", nullable = false)
     private String name;
 
-    @Column(name = "institution", nullable = false)
-    private String institution;
 
     @Column(name = "date_obtained", nullable = false)
     private LocalDate dateObtained;
 
-    @Column(name = "expiration_date")
-    private LocalDate expirationDate;
     
 
     public Long getId() {
@@ -56,22 +54,12 @@ public class Certificate {
     public void setName(String name) {
         this.name = name;
     }
-    public String getInstitution() {
-        return institution;
-    }
-    public void setInstitution(String institution) {
-        this.institution = institution;
-    }
+   
     public LocalDate getDateObtained() {
         return dateObtained;
     }
     public void setDateObtained(LocalDate dateObtained) {
         this.dateObtained = dateObtained;
     }
-    public LocalDate getExpirationDate() {
-        return expirationDate;
-    }
-    public void setExpirationDate(LocalDate expirationDate) {
-        this.expirationDate = expirationDate;
-    }
+    
 }

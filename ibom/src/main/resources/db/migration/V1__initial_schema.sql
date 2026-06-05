@@ -102,9 +102,7 @@ CREATE TABLE certificates (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     profile_id CHAR(36) NOT NULL,
     name VARCHAR(255) NOT NULL,
-    institution VARCHAR(255) NOT NULL,
     date_obtained DATE,
-    expiration_date DATE,
     CONSTRAINT fk_certificate_profile 
         FOREIGN KEY (profile_id) REFERENCES profile(id) ON DELETE CASCADE
 );

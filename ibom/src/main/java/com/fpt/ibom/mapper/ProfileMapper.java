@@ -62,7 +62,7 @@ public class ProfileMapper {
                 return certs.stream()
                         .map(c -> CertificateResponse.builder()
                                 .name(c.getName())
-                                .issuer(c.getInstitution())
+                                .issueDate(c.getDateObtained())
                                 .build())
                         .toList();
         }

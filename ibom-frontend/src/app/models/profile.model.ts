@@ -1,6 +1,14 @@
 // Profile Models
 
 export interface CreateProfileRequest {
+  profileName?: string;
+  firstName?: string;
+  lastName?: string;
+  title?: string;
+  yoe?: number;
+  characteristic?: string;
+  technical?: string;
+  confirmCreation?: boolean;
   [key: string]: any;
 }
 
@@ -23,22 +31,136 @@ export interface CopyProfileResponse {
 
 export interface Profile {
   id: string;
+  user_id: number;
   profilename?: string;
-  name?: string;
   firstname?: string;
   lastname?: string;
   title?: string;
   yearsOfExperience?: number;
-  characteristic?: string;
   characteristicDescription?: string;
-  technical?: string;
   technicalDescription?: string;
   createdAt?: string;
   updatedAt?: string;
-  [key: string]: any;
 }
 
 export interface GetProfileResponse {
   profile?: Profile;
   summary?: string;
 }
+
+// ============ Backend DTOs for profile view ============
+
+export interface ViewProfileResponse {
+  id: string;
+  firstname: string;
+  lastname: string;
+  title: string;
+  yearsOfExperience: number;
+  characteristicDescription: string;
+  technicalDescription: string;
+  certificates: CertificateResponse[];
+  educations: EducationResponse[];
+  languages: ProfileLanguageResponse[];
+  skills: ProfileSkillsResponse[];
+  projects: ProjectResponse[];
+}
+
+export interface EducationResponse {
+  id: string;
+  schoolname: string;
+  degree: string;
+  fieldOfStudy: string;
+  isCompleted: boolean;
+  startDate: string; // ISO date
+  endDate?: string; // ISO date
+}
+
+export interface CertificateResponse {
+  profileID: string;
+  name: string;
+  issueDate: string; // ISO date
+}
+
+
+export interface ProfileLanguageResponse {
+  langId: number;
+  name: string;
+  level: string;
+}
+
+export interface ProfileSkillsResponse {
+  skillId: number;
+  skillName: string;
+  experienceYears: number;
+  lastUsed: string;
+}
+
+export interface ProjectResponse {
+  profileId: string;
+  description: string;
+  isCompleted?: boolean;
+  startDate?: string;
+  endDate?: string;
+  position?: string;
+  teamSize?: number;
+  responsibilities?: string;
+  technologiesUsed?: string;
+}
+
+// ============ Update payloads ============
+
+export interface UpdateAboutMeRequest {
+  firstName: string;
+  lastName: string;
+  title: string;
+  yearsOfExperience: number;
+  characteristicDescription: string;
+  technicalDescription: string;
+}
+
+export interface UpdateProfileEducationRequest {
+  schoolName: string;
+  degree: string;
+  fieldOfStudy: string;
+  isCompleted: boolean;
+  startDate: string; // ISO date
+  endDate?: string; // ISO date
+}
+
+export interface UpdateProfileCertificateRequest {
+  name?: string;
+  issueDate?: string; // ISO date
+}
+
+export interface UpdateProjectRequest {
+  description?: string;
+  isCompleted?: boolean;
+  startDate?: string;
+  endDate?: string;
+  position?: string;
+  teamSize?: number;
+  responsibilities?: string;
+  technologiesUsed?: string;
+}
+
+
+export interface UpdateProfileLanguageRequest {
+  level: string;
+}
+
+export interface UpdateProfileSkillsRequest {
+  experienceYears?: number;
+  lastUsed: string;
+}
+
+export interface UpdateProjectRequest {
+  description?: string;
+  isCompleted?: boolean;
+  startDate?: string;
+  endDate?: string;
+  position?: string;
+  teamSize?: number;
+  responsibilities?: string;
+  technologiesUsed?: string;
+}
+

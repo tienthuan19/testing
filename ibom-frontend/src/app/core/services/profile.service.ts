@@ -1,15 +1,21 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, throwError, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, throwError, Observable, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   CreateProfileRequest,
   CreateProfileResponse,
   CopyProfileRequest,
   CopyProfileResponse,
-  Profile,
   GetProfileResponse,
+  Profile,
+  UpdateAboutMeRequest,
+  ViewProfileResponse,
+  UpdateProfileEducationRequest,
+  UpdateProfileCertificateRequest,
+  UpdateProfileLanguageRequest,
+  UpdateProfileSkillsRequest,
+  UpdateProjectRequest,
 } from '../../models/profile.model';
 
 @Injectable({
@@ -20,48 +26,11 @@ export class ProfileService {
 
   constructor(private readonly http: HttpClient) {}
 
+  // ============ Profiles ============
   createProfile(request: CreateProfileRequest): Observable<CreateProfileResponse> {
     return this.http.post<CreateProfileResponse>(`${this.apiUrl}`, request).pipe(
       catchError((error) => {
         console.error('Create profile failed', error);
-        return throwError(() => error);
-      })
-    );
-  }
-
-  copyProfile(sourceProfileId: string, request: CopyProfileRequest): Observable<CopyProfileResponse> {
-    return this.http
-      .post<CopyProfileResponse>(`${this.apiUrl}/copy/${sourceProfileId}`, request)
-      .pipe(
-        catchError((error) => {
-          console.error('Copy profile failed', error);
-          return throwError(() => error);
-        })
-      );
-  }
-
-  getProfile(id: string): Observable<Profile> {
-    return this.http.get<Profile>(`${this.apiUrl}/${id}`).pipe(
-      catchError((error) => {
-        console.error('Get profile failed', error);
-        return throwError(() => error);
-      })
-    );
-  }
-
-  updateProfile(id: string, request: CreateProfileRequest): Observable<CreateProfileResponse> {
-    return this.http.put<CreateProfileResponse>(`${this.apiUrl}/${id}`, request).pipe(
-      catchError((error) => {
-        console.error('Update profile failed', error);
-        return throwError(() => error);
-      })
-    );
-  }
-
-  deleteProfile(id: string): Observable<any> {
-    return this.http.delete(`${this.apiUrl}/${id}`).pipe(
-      catchError((error) => {
-        console.error('Delete profile failed', error);
         return throwError(() => error);
       })
     );
@@ -76,57 +45,167 @@ export class ProfileService {
     );
   }
 
-  getProfileAbout(profileId: string): Observable<any> {
-    return of({}).pipe(
+  getProfile(id: string): Observable<Profile> {
+    return this.http.get<Profile>(`${this.apiUrl}/${id}`).pipe(
       catchError((error) => {
-        console.error('Get profile about failed', error);
+        console.error('Get profile failed', error);
         return throwError(() => error);
       })
     );
   }
 
-  getProfileEducation(profileId: string): Observable<any[]> {
-    return of([]).pipe(
+  // Backend: PUT /api/profiles/{id}
+  updateAboutMe(profileId: string, request: UpdateAboutMeRequest): Observable<any> {
+    return this.http.put(`${this.apiUrl}/${profileId}`, request).pipe(
       catchError((error) => {
-        console.error('Get profile education failed', error);
+        console.error('Update about me failed', error);
         return throwError(() => error);
       })
     );
   }
 
-  getProfileLanguage(profileId: string): Observable<any[]> {
-    return of([]).pipe(
+  // Backend: GET /api/profiles/{id}
+  getProfileView(profileId: string): Observable<ViewProfileResponse> {
+    return this.http.get<ViewProfileResponse>(`${this.apiUrl}/${profileId}`).pipe(
       catchError((error) => {
-        console.error('Get profile language failed', error);
+        console.error('Get profile view failed', error);
         return throwError(() => error);
       })
     );
   }
 
-  getProfileCertificate(profileId: string): Observable<any[]> {
-    return of([]).pipe(
+  // ============ Education CRUD (editable forms) ============
+  updateEducation(profileId: string, educationId: number, request: UpdateProfileEducationRequest): Observable<any> {
+    return this.http.put(
+      `${this.apiUrl}/${profileId}/educations/${educationId}`,
+      request
+    ).pipe(
       catchError((error) => {
-        console.error('Get profile certificate failed', error);
+        console.error('Update education failed', error);
         return throwError(() => error);
       })
     );
   }
 
-  getProfileProject(profileId: string): Observable<any[]> {
-    return of([]).pipe(
+  deleteEducation(profileId: string, educationId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${profileId}/educations/${educationId}`).pipe(
       catchError((error) => {
-        console.error('Get profile project failed', error);
+        console.error('Delete education failed', error);
         return throwError(() => error);
       })
     );
   }
 
-  getProfileSkills(profileId: string): Observable<any[]> {
-    return of([]).pipe(
+  // ============ Certificate CRUD ============
+  updateCertificate(profileId: string, certificateId: number, request: UpdateProfileCertificateRequest): Observable<any> {
+    return this.http.put(
+      `${this.apiUrl}/${profileId}/certificate/${certificateId}`,
+      request
+    ).pipe(
       catchError((error) => {
-        console.error('Get profile skills failed', error);
+        console.error('Update certificate failed', error);
         return throwError(() => error);
       })
     );
+  }
+
+  deleteCertificate(profileId: string, certificateId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${profileId}/certificate/${certificateId}`).pipe(
+      catchError((error) => {
+        console.error('Delete certificate failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  // ============ Project CRUD ============
+  updateProject(profileId: string, projectId: number, request: UpdateProjectRequest): Observable<any> {
+    return this.http.put(`${this.apiUrl}/${profileId}/projects/${projectId}`, request).pipe(
+      catchError((error) => {
+        console.error('Update project failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  deleteProject(profileId: string, projectId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${profileId}/projects/${projectId}`).pipe(
+      catchError((error) => {
+        console.error('Delete project failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  // ============ Language CRUD ============
+  updateLanguage(profileId: string, languageId: number, request: UpdateProfileLanguageRequest): Observable<any> {
+    return this.http.put(`${this.apiUrl}/${profileId}/languages/${languageId}`, request).pipe(
+      catchError((error) => {
+        console.error('Update language failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  deleteLanguage(profileId: string, languageId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${profileId}/languages/${languageId}`).pipe(
+      catchError((error) => {
+        console.error('Delete language failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  // ============ Skills CRUD ============
+  updateSkill(profileId: string, skillId: number, request: UpdateProfileSkillsRequest): Observable<any> {
+    return this.http.put(`${this.apiUrl}/${profileId}/skills/${skillId}`, request).pipe(
+      catchError((error) => {
+        console.error('Update skill failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  deleteSkill(profileId: string, skillId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${profileId}/skills/${skillId}`).pipe(
+      catchError((error) => {
+        console.error('Delete skill failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  // ============ Compatibility stubs for existing component (will be removed later) ============
+  getProfileAbout(_profileId: string): Observable<any> {
+    return of({});
+  }
+  getProfileEducation(_profileId: string): Observable<any[]> {
+    return of([]);
+  }
+  getProfileLanguage(_profileId: string): Observable<any[]> {
+    return of([]);
+  }
+  getProfileCertificate(_profileId: string): Observable<any[]> {
+    return of([]);
+  }
+  getProfileProject(_profileId: string): Observable<any[]> {
+    return of([]);
+  }
+  getProfileSkills(_profileId: string): Observable<any[]> {
+    return of([]);
+  }
+
+  // Old name used by current ProfileComponent
+  updateProfile(profileId: string, request: any): Observable<any> {
+    // route to updateAboutMe
+    return this.updateAboutMe(profileId, request);
+  }
+
+  copyProfile(_sourceProfileId: string, _request: CopyProfileRequest): Observable<CopyProfileResponse> {
+    return of({});
+  }
+  deleteProfile(_id: string): Observable<any> {
+    return of(null);
   }
 }
+

@@ -1,40 +1,83 @@
 package com.fpt.ibom.service.impl;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import com.fpt.ibom.exception.BadRequestException;
-
-import org.springframework.stereotype.Service;
 import org.springframework.security.access.AccessDeniedException;
-import com.fpt.ibom.dto.response.*;
+import org.springframework.stereotype.Service;
+
+import com.fpt.ibom.dto.request.CreateProfileCertificateRequest;
 import com.fpt.ibom.dto.request.CreateProfileEducationRequest;
 import com.fpt.ibom.dto.request.CreateProfileRequest;
+import com.fpt.ibom.dto.request.UpdateProfileCertificateRequest;
 import com.fpt.ibom.dto.request.UpdateProfileEducationRequest;
+import com.fpt.ibom.dto.response.CertificateResponse;
+import com.fpt.ibom.dto.response.CreateProfileCertificateResponse;
+import com.fpt.ibom.dto.response.CreateProfileEducationResponse;
+import com.fpt.ibom.dto.response.CreateProfileResponse;
+import com.fpt.ibom.dto.response.EducationResponse;
+import com.fpt.ibom.dto.response.GetProfileResponse;
+import com.fpt.ibom.dto.response.UpdateProfileCertificateResponse;
+import com.fpt.ibom.dto.response.UpdateProfileEducationResponse;
+import com.fpt.ibom.dto.response.ViewProfileResponse;
+import com.fpt.ibom.entity.Certificate;
 import com.fpt.ibom.entity.Education;
 import com.fpt.ibom.entity.Profile;
 import com.fpt.ibom.entity.User;
+import com.fpt.ibom.exception.BadRequestException;
 import com.fpt.ibom.exception.ResourceNotFoundException;
 import com.fpt.ibom.mapper.ProfileMapper;
+import com.fpt.ibom.repository.CertificateRepository;
+import com.fpt.ibom.repository.EducationRepository;
 import com.fpt.ibom.repository.ProfileRepository;
 import com.fpt.ibom.repository.UserRepository;
-import com.fpt.ibom.repository.EducationRepository;
 import com.fpt.ibom.service.interfaces.ProfileService;
 
 import jakarta.transaction.Transactional;
 @Service
 public class ProfileServiceImpl implements ProfileService {
 
+    // ====== PROJECT / LANGUAGES / SKILLS CRUD ======
+
+    private static final com.fpt.ibom.dto.response.CreateProjectResponse EMPTY_CREATE_PROJECT_RESPONSE = null;
+
     private final UserRepository userRepository;
+
     private final ProfileRepository profileRepository;
     private final EducationRepository educationRepository;
+    private final CertificateRepository certificateRepository;
 
-    public ProfileServiceImpl(UserRepository userRepository, ProfileRepository profileRepository, EducationRepository educationRepository) {
+    private final com.fpt.ibom.repository.ProjectRepository projectRepository;
+    private final com.fpt.ibom.repository.ProfileLanguageRepository profileLanguageRepository;
+    private final com.fpt.ibom.repository.ProfileSkillsRepository profileSkillsRepository;
+
+    private final com.fpt.ibom.repository.MasterLanguageRepository masterLanguageRepository;
+    private final com.fpt.ibom.repository.MasterSkillsRepository masterSkillsRepository;
+
+    public ProfileServiceImpl(
+            UserRepository userRepository,
+            ProfileRepository profileRepository,
+            EducationRepository educationRepository,
+            CertificateRepository certificateRepository,
+            com.fpt.ibom.repository.ProjectRepository projectRepository,
+            com.fpt.ibom.repository.ProfileLanguageRepository profileLanguageRepository,
+            com.fpt.ibom.repository.ProfileSkillsRepository profileSkillsRepository,
+            com.fpt.ibom.repository.MasterLanguageRepository masterLanguageRepository,
+            com.fpt.ibom.repository.MasterSkillsRepository masterSkillsRepository) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.educationRepository = educationRepository;
+        this.certificateRepository = certificateRepository;
+        this.projectRepository = projectRepository;
+        this.profileLanguageRepository = profileLanguageRepository;
+        this.profileSkillsRepository = profileSkillsRepository;
+        this.masterLanguageRepository = masterLanguageRepository;
+        this.masterSkillsRepository = masterSkillsRepository;
     }
+
+
 
     @Override
     public ViewProfileResponse getProfileById(java.util.UUID id) {
@@ -210,7 +253,8 @@ public class ProfileServiceImpl implements ProfileService {
         if (request.getIsCompleted() && request.getEndDate() == null) {
             throw new BadRequestException("End date is required when education is completed");
         }
-
+        //unit test for all exceptions and cases.
+        
         if (request.getEndDate() != null &&
             request.getEndDate().isBefore(request.getStartDate())) {
             throw new BadRequestException("End date must be after start date");
@@ -243,10 +287,6 @@ public class ProfileServiceImpl implements ProfileService {
     @Transactional
     public UpdateProfileEducationResponse updateProfileEducation (UUID profileId, Long eduId, UpdateProfileEducationRequest request){
         
-        Profile profile = profileRepository.findById(profileId)
-                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
-
-        // 2. Validate education belongs to profile
         Education education = educationRepository.findById(eduId)
                 .orElseThrow(() -> new ResourceNotFoundException("Education not found"));
 
@@ -287,6 +327,300 @@ public class ProfileServiceImpl implements ProfileService {
                         .endDate(education.getEndDate())
                         .build())
                 .build();
+    }
 
+
+
+
+    @Override
+    public void deleteProfileEducation(UUID profileId, Long id){
+        Education education = educationRepository.findByProfileIdAndId(profileId, id)
+                    .orElseThrow(() -> new ResourceNotFoundException("Education not found"));
+
+        educationRepository.delete(education);
         }
+    
+    @Override
+    public CreateProfileCertificateResponse createProfileCertificate(UUID profileId, CreateProfileCertificateRequest request){
+        // 1. Validate profile exists
+        Profile profile = profileRepository.findById(profileId)
+                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
+
+        if (request.getIssueDate().isAfter(LocalDate.now())) {
+            throw new BadRequestException("Issue date invalid");
+        }
+
+        Certificate cert = Certificate.builder()
+                    .profile(profile)
+                    .name(request.getName())
+                    .dateObtained(request.getIssueDate())
+                    .build();
+
+        certificateRepository.save(cert);
+
+        return CreateProfileCertificateResponse.builder()
+                                    .name(request.getName())
+                                    .dateObtained(request.getIssueDate())
+                                    .build();
+    }
+
+    @Override
+    @Transactional
+    public UpdateProfileCertificateResponse updateProfileCertificate(UUID profileId, Long id, UpdateProfileCertificateRequest request){
+        Certificate cert = certificateRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Certificate not found"));
+
+        if (!cert.getProfile().getId().equals(profileId)) {
+            throw new BadRequestException("Certificate does not belong to this profile");
+        }
+        
+        if (request.getIssueDate().isAfter(LocalDate.now())) {
+            throw new BadRequestException("Issue date is required when education is completed");
+        }
+
+        cert.setName(request.getName());
+        cert.setDateObtained(request.getIssueDate());
+        
+        certificateRepository.save(cert);
+
+        return UpdateProfileCertificateResponse.builder()
+                    .cert(
+                        CertificateResponse.builder()
+                        .profileID(profileId)
+                        .name(request.getName())
+                        .issueDate(request.getIssueDate())
+                    .build())
+                .build();
+    }
+    @Override
+    public void deleteProfileCertificate(UUID profileId, Long id){
+        Certificate cert = certificateRepository.findByProfileIdAndId(profileId, id)
+                    .orElseThrow(() -> new ResourceNotFoundException("Education not found"));
+
+        certificateRepository.delete(cert);
+        }
+
+    // ================= PROJECTS =================
+    @Override
+    @Transactional
+    public com.fpt.ibom.dto.response.CreateProjectResponse createProject(UUID profileId, com.fpt.ibom.dto.request.CreateProjectRequest request) {
+        Profile profile = profileRepository.findById(profileId)
+                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
+
+        if (request.getEndDate() != null && request.getEndDate().isBefore(request.getStartDate())) {
+            throw new BadRequestException("End date must be after start date");
+        }
+
+        com.fpt.ibom.entity.Project project = new com.fpt.ibom.entity.Project();
+        project.setProfile(profile);
+        project.setDescription(request.getDescription());
+        project.setIsCompleted(request.getIsCompleted());
+        project.setStartDate(request.getStartDate());
+        project.setEndDate(request.getEndDate());
+        project.setPosition(request.getPosition());
+        project.setTeamSize(request.getTeamSize());
+        project.setResponsibilities(request.getResponsibilities());
+        project.setTechnologiesUsed(request.getTechnologiesUsed());
+
+        projectRepository.save(project);
+
+        return com.fpt.ibom.dto.response.CreateProjectResponse.builder()
+                .projectId(project.getId())
+                .profileId(profile.getId())
+                .description(project.getDescription())
+                .isCompleted(project.getIsCompleted())
+                .startDate(project.getStartDate())
+                .endDate(project.getEndDate())
+                .position(project.getPosition())
+                .teamSize(project.getTeamSize())
+                .responsibilities(project.getResponsibilities())
+                .technologiesUsed(project.getTechnologiesUsed())
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public com.fpt.ibom.dto.response.UpdateProjectResponse updateProject(UUID profileId, Long projectId,
+            com.fpt.ibom.dto.request.UpdateProjectRequest request) {
+        com.fpt.ibom.entity.Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
+
+        if (!project.getProfile().getId().equals(profileId)) {
+            throw new BadRequestException("Project does not belong to this profile");
+        }
+
+        if (request.getStartDate() != null && request.getEndDate() != null && request.getEndDate().isBefore(request.getStartDate())) {
+            throw new BadRequestException("End date must be after start date");
+        }
+
+        if (request.getDescription() != null)
+            project.setDescription(request.getDescription());
+        if (request.getIsCompleted() != null)
+            project.setIsCompleted(request.getIsCompleted());
+        if (request.getStartDate() != null)
+            project.setStartDate(request.getStartDate());
+        if (request.getEndDate() != null)
+            project.setEndDate(request.getEndDate());
+        if (request.getPosition() != null)
+            project.setPosition(request.getPosition());
+        if (request.getTeamSize() != null)
+            project.setTeamSize(request.getTeamSize());
+        if (request.getResponsibilities() != null)
+            project.setResponsibilities(request.getResponsibilities());
+        if (request.getTechnologiesUsed() != null)
+            project.setTechnologiesUsed(request.getTechnologiesUsed());
+
+        projectRepository.save(project);
+
+        return com.fpt.ibom.dto.response.UpdateProjectResponse.builder()
+                .projectId(project.getId())
+                .profileId(profileId)
+                .description(project.getDescription())
+                .isCompleted(project.getIsCompleted())
+                .startDate(project.getStartDate())
+                .endDate(project.getEndDate())
+                .position(project.getPosition())
+                .teamSize(project.getTeamSize())
+                .responsibilities(project.getResponsibilities())
+                .technologiesUsed(project.getTechnologiesUsed())
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public void deleteProject(UUID profileId, Long projectId) {
+        com.fpt.ibom.entity.Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
+
+        if (!project.getProfile().getId().equals(profileId)) {
+            throw new BadRequestException("Project does not belong to this profile");
+        }
+
+        projectRepository.delete(project);
+    }
+
+    // ================= LANGUAGES =================
+    @Override
+    @Transactional
+    public com.fpt.ibom.dto.response.CreateProfileLanguageResponse createProfileLanguage(UUID profileId,
+            com.fpt.ibom.dto.request.CreateProfileLanguageRequest request) {
+        Profile profile = profileRepository.findById(profileId)
+                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
+
+        com.fpt.ibom.entity.master.MasterLanguage language = masterLanguageRepository.findById(request.getLanguageId())
+                .orElseThrow(() -> new ResourceNotFoundException("Language not found"));
+
+        com.fpt.ibom.entity.ProfileLanguage pl = new com.fpt.ibom.entity.ProfileLanguage();
+        pl.setProfile(profile);
+        pl.setLanguage(language);
+        pl.setLevel(request.getLevel());
+
+        profileLanguageRepository.save(pl);
+
+        return com.fpt.ibom.dto.response.CreateProfileLanguageResponse.builder()
+                .profileLanguageId(pl.getId())
+                .langId(pl.getLanguage().getId())
+                .level(pl.getLevel().name())
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public com.fpt.ibom.dto.response.UpdateProfileLanguageResponse updateProfileLanguage(UUID profileId, Long langId,
+            com.fpt.ibom.dto.request.UpdateProfileLanguageRequest request) {
+        com.fpt.ibom.entity.ProfileLanguage pl = profileLanguageRepository.findById(langId)
+                .orElseThrow(() -> new ResourceNotFoundException("Profile language not found"));
+
+        if (!pl.getProfile().getId().equals(profileId)) {
+            throw new BadRequestException("Language does not belong to this profile");
+        }
+
+        pl.setLevel(request.getLevel());
+        profileLanguageRepository.save(pl);
+
+        return com.fpt.ibom.dto.response.UpdateProfileLanguageResponse.builder()
+                .langId(pl.getLanguage().getId())
+                .level(pl.getLevel().name())
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public void deleteProfileLanguage(UUID profileId, Long langId) {
+        com.fpt.ibom.entity.ProfileLanguage pl = profileLanguageRepository.findById(langId)
+                .orElseThrow(() -> new ResourceNotFoundException("Profile language not found"));
+
+        if (!pl.getProfile().getId().equals(profileId)) {
+            throw new BadRequestException("Language does not belong to this profile");
+        }
+
+        profileLanguageRepository.delete(pl);
+    }
+
+    // ================= SKILLS =================
+    @Override
+    @Transactional
+    public com.fpt.ibom.dto.response.CreateProfileSkillsResponse createProfileSkill(UUID profileId,
+            com.fpt.ibom.dto.request.CreateProfileSkillsRequest request) {
+        Profile profile = profileRepository.findById(profileId)
+                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
+
+        com.fpt.ibom.entity.master.MasterSkills skill = masterSkillsRepository.findById(request.getSkillId())
+                .orElseThrow(() -> new ResourceNotFoundException("Skill not found"));
+
+        com.fpt.ibom.entity.ProfileSkills ps = new com.fpt.ibom.entity.ProfileSkills();
+        ps.setProfile(profile);
+        ps.setSkill(skill);
+        ps.setExperienceYears(request.getExperienceYears());
+        ps.setLastUsed(request.getLastUsed());
+
+        profileSkillsRepository.save(ps);
+
+        return com.fpt.ibom.dto.response.CreateProfileSkillsResponse.builder()
+                .profileSkillId(ps.getId())
+                .skillId(ps.getSkill().getId())
+                .skillName(ps.getSkill().getName())
+                .experienceYears(ps.getExperienceYears())
+                .lastUsed(ps.getLastUsed())
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public com.fpt.ibom.dto.response.UpdateProfileSkillsResponse updateProfileSkill(UUID profileId, Long skillId,
+            com.fpt.ibom.dto.request.UpdateProfileSkillsRequest request) {
+        com.fpt.ibom.entity.ProfileSkills ps = profileSkillsRepository.findById(skillId)
+                .orElseThrow(() -> new ResourceNotFoundException("Profile skill not found"));
+
+        if (!ps.getProfile().getId().equals(profileId)) {
+            throw new BadRequestException("Skill does not belong to this profile");
+        }
+
+        ps.setExperienceYears(request.getExperienceYears());
+        ps.setLastUsed(request.getLastUsed());
+        profileSkillsRepository.save(ps);
+
+        return com.fpt.ibom.dto.response.UpdateProfileSkillsResponse.builder()
+                .profileSkillId(ps.getId())
+                .skillId(ps.getSkill().getId())
+                .skillName(ps.getSkill().getName())
+                .experienceYears(ps.getExperienceYears())
+                .lastUsed(ps.getLastUsed())
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public void deleteProfileSkill(UUID profileId, Long skillId) {
+        com.fpt.ibom.entity.ProfileSkills ps = profileSkillsRepository.findById(skillId)
+                .orElseThrow(() -> new ResourceNotFoundException("Profile skill not found"));
+
+        if (!ps.getProfile().getId().equals(profileId)) {
+            throw new BadRequestException("Skill does not belong to this profile");
+        }
+
+        profileSkillsRepository.delete(ps);
+    }
 }
+
+

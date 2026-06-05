@@ -1,7 +1,9 @@
 package com.fpt.ibom.dto.response;
 
-import lombok.Builder;
+import java.time.LocalDate;
 import java.util.UUID;
+
+import lombok.Builder;
 import lombok.Data;
 
 @Data
@@ -9,5 +11,5 @@ import lombok.Data;
 public class CertificateResponse {
     private UUID profileID;
     private String name;
-    private String issuer;
+    private LocalDate issueDate;
 }

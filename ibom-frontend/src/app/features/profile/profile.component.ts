@@ -8,7 +8,24 @@ import { AuthService } from '../../core/auth.service';
 import { ProfileService } from '../../core/services/profile.service';
 import { ToastService } from '../../core/services/toast.service';
 import { UserInfoResponse } from '../../models/auth.model';
-import { CreateProfileRequest, CreateProfileResponse } from '../../models/profile.model';
+import {
+  CreateProfileRequest,
+  CreateProfileResponse,
+  UpdateAboutMeRequest,
+  UpdateProfileEducationRequest,
+  UpdateProfileCertificateRequest,
+  UpdateProfileLanguageRequest,
+  UpdateProfileSkillsRequest,
+  UpdateProjectRequest,
+  ViewProfileResponse,
+  EducationResponse,
+  CertificateResponse,
+  ProfileLanguageResponse,
+  ProfileSkillsResponse,
+  ProjectResponse,
+} from '../../models/profile.model';
+
+//Tach html, css, ts -> 3 files.
 
 @Component({
   selector: 'app-profile',
@@ -681,7 +698,10 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
   private readonly destroy$ = new Subject<void>();
 
+  // Backward-compatible stubs (UI template already references these)
+  // NOTE: keep only one implementation of each method (avoids TS2393 duplicate members).
   constructor(
+
     private readonly authService: AuthService,
     private readonly profileService: ProfileService,
     public readonly toastService: ToastService,
@@ -779,99 +799,59 @@ export class ProfileComponent implements OnInit, OnDestroy {
     const profileId = this.currentProfileId();
     if (!profileId) return;
 
-    // Load About
-    this.profileContextLoading.update((state) => ({ ...state, about: true }));
-    this.profileService.getProfileAbout(profileId).subscribe({
-      next: (data) => {
-        this.profileContextData.update((state) => ({ ...state, about: data }));
-
-        // If backend returns About object with these fields, patch form.
-        if (data && typeof data === 'object') {
-          this.aboutForm?.patchValue({
-            profilename: data.profilename ?? '',
-            firstname: data.firstname ?? '',
-            lastname: data.lastname ?? '',
-            title: data.title ?? '',
-            yearsOfExperience: data.yearsOfExperience ?? data.yoe ?? 0,
-            characteristicDescription: data.characteristicDescription ?? '',
-            technicalDescription: data.technicalDescription ?? '',
-          });
-        }
-
-        this.profileContextLoading.update((state) => ({ ...state, about: false }));
-      },
-
-      error: (err) => {
-        console.error('Failed to load about section:', err);
-        this.profileContextLoading.update((state) => ({ ...state, about: false }));
-      },
+    this.profileContextLoading.set({
+      about: true,
+      education: true,
+      language: true,
+      certificate: true,
+      project: true,
+      skills: true,
     });
 
-    // Load Education
-    this.profileContextLoading.update((state) => ({ ...state, education: true }));
-    this.profileService.getProfileEducation(profileId).subscribe({
-      next: (data) => {
-        this.profileContextData.update((state) => ({ ...state, education: data }));
-        this.profileContextLoading.update((state) => ({ ...state, education: false }));
-      },
-      error: (err) => {
-        console.error('Failed to load education section:', err);
-        this.profileContextLoading.update((state) => ({ ...state, education: false }));
-      },
-    });
+    this.profileService.getProfileView(profileId).subscribe({
+      next: (view: ViewProfileResponse) => {
+        this.profileContextData.update((state) => ({
+          ...state,
+          about: view,
+          education: view.educations ?? [],
+          language: view.languages ?? [],
+          certificate: view.certificates ?? [],
+          project: view.projects ?? [],
+          skills: view.skills ?? [],
+        }));
 
-    // Load Language
-    this.profileContextLoading.update((state) => ({ ...state, language: true }));
-    this.profileService.getProfileLanguage(profileId).subscribe({
-      next: (data) => {
-        this.profileContextData.update((state) => ({ ...state, language: data }));
-        this.profileContextLoading.update((state) => ({ ...state, language: false }));
-      },
-      error: (err) => {
-        console.error('Failed to load language section:', err);
-        this.profileContextLoading.update((state) => ({ ...state, language: false }));
-      },
-    });
+        this.aboutForm.patchValue({
+          firstname: view.firstname ?? '',
+          lastname: view.lastname ?? '',
+          title: view.title ?? '',
+          yearsOfExperience: view.yearsOfExperience ?? 0,
+          characteristicDescription: view.characteristicDescription ?? '',
+          technicalDescription: view.technicalDescription ?? '',
+        });
 
-    // Load Certificate
-    this.profileContextLoading.update((state) => ({ ...state, certificate: true }));
-    this.profileService.getProfileCertificate(profileId).subscribe({
-      next: (data) => {
-        this.profileContextData.update((state) => ({ ...state, certificate: data }));
-        this.profileContextLoading.update((state) => ({ ...state, certificate: false }));
+        this.profileContextLoading.set({
+          about: false,
+          education: false,
+          language: false,
+          certificate: false,
+          project: false,
+          skills: false,
+        });
       },
       error: (err) => {
-        console.error('Failed to load certificate section:', err);
-        this.profileContextLoading.update((state) => ({ ...state, certificate: false }));
-      },
-    });
-
-    // Load Project
-    this.profileContextLoading.update((state) => ({ ...state, project: true }));
-    this.profileService.getProfileProject(profileId).subscribe({
-      next: (data) => {
-        this.profileContextData.update((state) => ({ ...state, project: data }));
-        this.profileContextLoading.update((state) => ({ ...state, project: false }));
-      },
-      error: (err) => {
-        console.error('Failed to load project section:', err);
-        this.profileContextLoading.update((state) => ({ ...state, project: false }));
-      },
-    });
-
-    // Load Skills
-    this.profileContextLoading.update((state) => ({ ...state, skills: true }));
-    this.profileService.getProfileSkills(profileId).subscribe({
-      next: (data) => {
-        this.profileContextData.update((state) => ({ ...state, skills: data }));
-        this.profileContextLoading.update((state) => ({ ...state, skills: false }));
-      },
-      error: (err) => {
-        console.error('Failed to load skills section:', err);
-        this.profileContextLoading.update((state) => ({ ...state, skills: false }));
+        console.error('Failed to load profile view:', err);
+        this.profileContextLoading.set({
+          about: false,
+          education: false,
+          language: false,
+          certificate: false,
+          project: false,
+          skills: false,
+        });
       },
     });
   }
+
 
   openCreateOptions(): void {
     this.createFlow.set('options');
