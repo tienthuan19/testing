@@ -25,8 +25,6 @@ import com.fpt.ibom.dto.response.GetMasterLanguageResponse;
 import com.fpt.ibom.dto.response.GetMasterSkillsResponse;
 import com.fpt.ibom.dto.response.UpdateMasterLanguageResponse;
 import com.fpt.ibom.dto.response.UpdateMasterSkillsResponse;
-import com.fpt.ibom.repository.MasterLanguageRepository;
-import com.fpt.ibom.repository.MasterSkillsRepository;
 import com.fpt.ibom.service.interfaces.MasterDataService;
 
 import jakarta.validation.Valid;
@@ -38,8 +36,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class MasterDataController {
     private final MasterDataService masterDataService;
-    private final MasterLanguageRepository masterLanguageRepository;
-    private final MasterSkillsRepository masterSkillsRepository;
 
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     @PostMapping("/skills")
