@@ -1,0 +1,50 @@
+
+    <section class="page form-page">
+      <div class="login-container">
+        <div class="login-box">
+          <h1>Login</h1>
+          <p>Sign in to access IBOM - CV Management System.</p>
+        </div>
+      </div>
+
+      <form class="auth-form" (ngSubmit)="onLogin()">
+        <label>
+          Email
+          <input
+            type="text"
+            placeholder="Email is required"
+            [(ngModel)]="email"
+            name="email"
+          />
+        </label>
+
+        <label>
+          Password
+          <input
+            type="password"
+            placeholder="Password is required"
+            [(ngModel)]="password"
+            name="password"
+          />
+        </label>
+
+        <div class="error-message" *ngIf="errorMessage()">
+          {{ errorMessage() }}
+        </div>
+
+        <div class="loading" *ngIf="isLoading()">
+          Logging in...
+        </div>
+
+        <button type="submit" [disabled]="isLoading()">Sign in</button>
+      </form>
+
+      <div class="login-actions">
+        <button type="button" class="secondary" (click)="router.navigate(['/register'])">
+          Create account
+        </button>
+        <button type="button" class="secondary" (click)="router.navigate(['/forgot-password'])">
+          Forgot password?
+        </button>
+      </div>
+    </section>
