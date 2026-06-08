@@ -1,6 +1,6 @@
 <section class="page form-page">
       <div class="form-header">
-        <h1>Create account</h1>
+        <h1>CREATE ACCOUNT</h1>
         <p>Register with your FPT/FSoft email and a secure password.</p>
       </div>
 
@@ -101,10 +101,10 @@
             name="verificationCode"
           />
         </label>
-
-        <div class="field-error" *ngIf="statusIsError() && statusMessage()">
-          {{ statusMessage() }}
+        <div class="field-error" *ngIf="submitted && verificationCodeError()">
+          {{ verificationCodeError() }}
         </div>
+
         <div class="success-message" *ngIf="!statusIsError() && statusMessage()">
           {{ statusMessage() }}
         </div>

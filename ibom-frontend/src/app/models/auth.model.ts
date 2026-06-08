@@ -4,6 +4,10 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface SendVerificationCodeRequest {
+  email: string;
+}
+
 export interface UserInfo {
   id?: number;
   username: string;

@@ -156,7 +156,7 @@
 
       <div class="profile-section" *ngIf="currentProfileId()">
         <h2>About</h2>
-        <div *ngIf="!profileContextLoading()['about'] && !aboutForm?.value?.firstname && !aboutForm?.value?.lastname && !aboutForm?.value?.title" class="loading">
+        <div *ngIf="!profileContextLoading()['about'] && !aboutForm.value.firstname && !aboutForm.value.lastname && !aboutForm.value.title" class="loading">
           Loading about information...
         </div>
 

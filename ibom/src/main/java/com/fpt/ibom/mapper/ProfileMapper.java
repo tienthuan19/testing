@@ -61,6 +61,7 @@ public class ProfileMapper {
 
                 return certs.stream()
                         .map(c -> CertificateResponse.builder()
+                                .certID(c.getId())
                                 .name(c.getName())
                                 .issueDate(c.getDateObtained())
                                 .build())
@@ -73,6 +74,7 @@ public class ProfileMapper {
 
                 return edus.stream()
                         .map(e -> EducationResponse.builder()
+                                .eduId(e.getId())
                                 .schoolname(e.getSchoolName())
                                 .degree(e.getDegree())
                                 .fieldOfStudy(e.getFieldOfStudy())
@@ -88,6 +90,8 @@ public class ProfileMapper {
                 if (projects == null) return List.of();
                 return projects.stream()
                         .map(p -> ProjectResponse.builder()
+                                .projId(p.getId())
+                                .name(p.getName())
                                 .description(p.getDescription())
                                 .isCompleted(p.getIsCompleted())
                                 .startDate(p.getStartDate())

@@ -15,6 +15,7 @@ import lombok.NoArgsConstructor;
 public class CreateProjectResponse {
     private Long projectId;
     private UUID profileId;
+    private String name;
     private String description;
     private Boolean isCompleted;
     private LocalDate startDate;

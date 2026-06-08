@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { BehaviorSubject, Observable, throwError } from 'rxjs';
 import { tap, catchError } from 'rxjs/operators';
-import { environment } from '../../environments/environment';
+import { environment } from '../../../environments/environment';
 import {
   LoginRequest,
   LoginResponse,
@@ -17,7 +17,8 @@ import {
   ResetPasswordRequest,
   ResetPasswordResponse,
   UserInfoResponse,
-} from '../models/auth.model';
+  SendVerificationCodeRequest,
+} from '../../models/auth.model';
 
 @Injectable({
   providedIn: 'root',
@@ -74,6 +75,12 @@ export class AuthService {
         return throwError(() => error);
       })
     );
+  }
+
+  sendVerificationCode(email: string): Observable<void> {
+    const sendVerificationCodeRequest: SendVerificationCodeRequest = {email};
+    //return this.http.post<void>(`${this.apiUrl}/sendcode`, sendVerificationCodeRequest)
+
   }
 
   register(

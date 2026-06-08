@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { AuthService } from '../../core/auth.service';
+import { AuthService } from '../../core/services/auth.service';
 
 @Component({
   selector: 'app-register',
@@ -93,7 +93,12 @@ export class RegisterComponent {
     return '';
   }
 
-
+  verificationCodeError(): string {
+    if (!this.verificationCode.trim()){
+      return 'Verification code is required'
+    }
+    return ''
+  }
 
   confirmPasswordError(): string {
     if (!this.confirmPassword.trim()) {
@@ -114,9 +119,10 @@ export class RegisterComponent {
     const usernameError = this.usernameError();
     const passwordError = this.passwordError();
     const confirmPasswordError = this.confirmPasswordError();
+    const verificationCodeError = this.verificationCodeError();
 
-    if (emailError || usernameError || passwordError || confirmPasswordError) {
-      this.statusMessage.set(emailError || usernameError || passwordError || confirmPasswordError);
+    if (emailError || usernameError || passwordError || confirmPasswordError || verificationCodeError) {
+      this.statusMessage.set(emailError || usernameError || passwordError || confirmPasswordError || verificationCodeError);
       this.statusIsError.set(true);
       return;
     }

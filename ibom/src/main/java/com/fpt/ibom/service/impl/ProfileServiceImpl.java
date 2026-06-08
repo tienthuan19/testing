@@ -318,7 +318,7 @@ public class ProfileServiceImpl implements ProfileService {
         // 6. Map response
         return UpdateProfileEducationResponse.builder()
                 .education(EducationResponse.builder()
-                        .id(education.getProfile().getId())
+                        .eduId(education.getId())
                         .schoolname(education.getSchoolName())
                         .degree(education.getDegree())
                         .fieldOfStudy(education.getFieldOfStudy())
@@ -386,7 +386,7 @@ public class ProfileServiceImpl implements ProfileService {
         return UpdateProfileCertificateResponse.builder()
                     .cert(
                         CertificateResponse.builder()
-                        .profileID(profileId)
+                        .certID(cert.getId())
                         .name(request.getName())
                         .issueDate(request.getIssueDate())
                     .build())
@@ -413,6 +413,7 @@ public class ProfileServiceImpl implements ProfileService {
 
         com.fpt.ibom.entity.Project project = new com.fpt.ibom.entity.Project();
         project.setProfile(profile);
+        project.setName(request.getName());
         project.setDescription(request.getDescription());
         project.setIsCompleted(request.getIsCompleted());
         project.setStartDate(request.getStartDate());
@@ -427,6 +428,7 @@ public class ProfileServiceImpl implements ProfileService {
         return com.fpt.ibom.dto.response.CreateProjectResponse.builder()
                 .projectId(project.getId())
                 .profileId(profile.getId())
+                .name(project.getName())
                 .description(project.getDescription())
                 .isCompleted(project.getIsCompleted())
                 .startDate(project.getStartDate())
