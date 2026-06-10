@@ -1,0 +1,33 @@
+package com.fpt.ibom.controller;
+
+//import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import com.fpt.ibom.dto.response.usermgnt.UserAccountListResponce;
+
+import com.fpt.ibom.service.interfaces.UserMgmtService;
+
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/api/user")
+@CrossOrigin(origins = {"http://localhost:4200", "http://localhost:8080"}, allowCredentials = "true")
+@RequiredArgsConstructor
+public class UserMgmtController {
+    private final UserMgmtService userMgmtService;
+
+    //@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @GetMapping("")
+    public ResponseEntity<List<UserAccountListResponce>> getUserAccountList(@RequestParam String role, @RequestParam(required = false) String search) {
+        List<UserAccountListResponce> response = userMgmtService.getUserAccountList(role, search);
+        return ResponseEntity.ok(response);
+    }
+
+}
