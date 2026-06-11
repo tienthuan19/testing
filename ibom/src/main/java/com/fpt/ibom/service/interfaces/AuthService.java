@@ -20,4 +20,5 @@ public interface AuthService {
     ForgotPasswordResponse forgotPassword(ForgotPasswordRequest forgotPasswordRequest);
     ResetPasswordResponse resetPassword(ResetPasswordRequest resetPasswordRequest);
     void logout(LogoutRequest logoutRequest);
+
 }

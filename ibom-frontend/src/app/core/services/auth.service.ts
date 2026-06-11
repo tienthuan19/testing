@@ -77,11 +77,11 @@ export class AuthService {
     );
   }
 
-  sendVerificationCode(email: string): Observable<void> {
-    const sendVerificationCodeRequest: SendVerificationCodeRequest = {email};
-    //return this.http.post<void>(`${this.apiUrl}/sendcode`, sendVerificationCodeRequest)
+  // sendVerificationCode(email: string): Observable<void> {
+  //   const sendVerificationCodeRequest: SendVerificationCodeRequest = {email};
+  //   //return this.http.post<void>(`${this.apiUrl}/sendcode`, sendVerificationCodeRequest)
 
-  }
+  // }
 
   register(
     email: string,

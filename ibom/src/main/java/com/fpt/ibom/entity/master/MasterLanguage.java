@@ -26,10 +26,12 @@ public class MasterLanguage {
     @Column(name="name", nullable = false, unique = true)
     private String name;
 
-    @Column(name = "created_By")
+    @Column(name = "created_by")
     private String createdBy;
 
-    @Column(name = "created_At")
+    @Column(name = "created_at")
     private LocalDateTime createdAt;
 
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
 }

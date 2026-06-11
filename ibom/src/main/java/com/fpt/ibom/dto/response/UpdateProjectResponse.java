@@ -22,6 +22,6 @@ public class UpdateProjectResponse {
     private String position;
     private Integer teamSize;
     private String responsibilities;
-    private String technologiesUsed;
 }
+
 

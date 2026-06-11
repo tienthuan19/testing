@@ -92,7 +92,6 @@ CREATE TABLE projects (
     position VARCHAR(255) NOT NULL,
     team_size INT,
     responsibilities TEXT,
-    technologies_used TEXT,
     CONSTRAINT fk_project_profile 
         FOREIGN KEY (profile_id) REFERENCES profile(id) ON DELETE CASCADE
 );

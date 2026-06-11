@@ -21,7 +21,9 @@ import com.fpt.ibom.dto.request.CreateProfileEducationRequest;
 import com.fpt.ibom.dto.request.CreateProfileLanguageRequest;
 import com.fpt.ibom.dto.request.CreateProfileRequest;
 import com.fpt.ibom.dto.request.CreateProfileSkillsRequest;
+import com.fpt.ibom.dto.request.CreateProjectProgrammingLanguagesRequest;
 import com.fpt.ibom.dto.request.CreateProjectRequest;
+import com.fpt.ibom.dto.request.CreateProjectToolsRequest;
 import com.fpt.ibom.dto.request.UpdateAboutMeRequest;
 import com.fpt.ibom.dto.request.UpdateProfileCertificateRequest;
 import com.fpt.ibom.dto.request.UpdateProfileEducationRequest;
@@ -33,7 +35,9 @@ import com.fpt.ibom.dto.response.CreateProfileEducationResponse;
 import com.fpt.ibom.dto.response.CreateProfileLanguageResponse;
 import com.fpt.ibom.dto.response.CreateProfileResponse;
 import com.fpt.ibom.dto.response.CreateProfileSkillsResponse;
+import com.fpt.ibom.dto.response.CreateProjectProgrammingLanguagesResponse;
 import com.fpt.ibom.dto.response.CreateProjectResponse;
+import com.fpt.ibom.dto.response.CreateProjectToolsResponse;
 import com.fpt.ibom.dto.response.GetProfileResponse;
 import com.fpt.ibom.dto.response.UpdateProfileCertificateResponse;
 import com.fpt.ibom.dto.response.UpdateProfileEducationResponse;
@@ -56,8 +60,6 @@ import lombok.RequiredArgsConstructor;
 public class ProfileController {
     private final ProfileService profileService;
     private final UserRepository userRepository;
-
-    
 
 
     @GetMapping("/me")
@@ -133,17 +135,17 @@ public class ProfileController {
         }
     }
 
-    // @DeleteMapping("/{id}")
-    // public ResponseEntity<Object> deleteProfile(@PathVariable("id") UUID id) {
-    //     try {
-    //         profileService.deleteProfile(id);
-    //         return ResponseEntity.ok().build();
-    //     } catch (java.util.NoSuchElementException e) {
-    //         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(java.util.Map.of("message", "Profile not found"));
-    //     } catch (AccessDeniedException e) {
-    //         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(java.util.Map.of("message", "You do not have permission to access this profile"));
-    //     }
-    // }
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Object> deleteProfile(@PathVariable("id") UUID id) {
+        try {
+            profileService.deleteProfile(id);
+            return ResponseEntity.ok().build();
+        } catch (java.util.NoSuchElementException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(java.util.Map.of("message", "Profile not found"));
+        } catch (AccessDeniedException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(java.util.Map.of("message", "You do not have permission to access this profile"));
+        }
+    }
 
     @PostMapping("/{id}/educations")
     public ResponseEntity<CreateProfileEducationResponse> createProfileEducation (@PathVariable("id") UUID id, 
@@ -222,6 +224,41 @@ public class ProfileController {
             @PathVariable Long projectId) {
         profileService.deleteProject(id, projectId);
         return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/{id}/projects/{projectId}/tools")
+    public ResponseEntity<CreateProjectToolsResponse> createProjectTools(
+            @PathVariable UUID id,
+            @PathVariable Long projectId,
+            @Valid CreateProjectToolsRequest request){
+        profileService.createProjectTools(id, projectId, request);
+        return ResponseEntity.ok().build();
+    } 
+    @PostMapping("/{id}/projects/{projectId}/programminglanguages")
+    public ResponseEntity<CreateProjectProgrammingLanguagesResponse> createProjectProgrammingLanguages(
+            @PathVariable UUID id,
+            @PathVariable Long projectId,
+            @Valid CreateProjectProgrammingLanguagesRequest request){
+        profileService.createProjectProgrammingLanguages(id, projectId, request);
+        return ResponseEntity.ok().build();
+    }
+    
+    @DeleteMapping("/{id}/projects/{projectId}/programminglanguages/{progLangId}")
+    public ResponseEntity<Void> deleteProjectProgrammingLanguages(
+            @PathVariable UUID id,
+            @PathVariable Long projectId,
+            @PathVariable Long progLangId){
+        profileService.deleteProjectProgrammingLanguages(id, projectId, progLangId);
+        return ResponseEntity.ok().build();    
+    }
+
+    @DeleteMapping("/{id}/projects/{projectId}/tools/{toolsId}")
+    public ResponseEntity<Void> deleteProjectTools(
+            @PathVariable UUID id,
+            @PathVariable Long projectId,
+            @PathVariable Long toolsId){
+        profileService.deleteProjectProgrammingLanguages(id, projectId, toolsId);
+        return ResponseEntity.ok().build();    
     }
 
     // ================= LANGUAGES =================

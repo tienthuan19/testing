@@ -39,6 +39,10 @@ public class CreateProjectRequest {
 
     private String responsibilities;
 
-    private String technologiesUsed;
+    private java.util.List<Long> programmingLanguageIds;
+
+    private java.util.List<Long> toolIds;
+
 }
+
 

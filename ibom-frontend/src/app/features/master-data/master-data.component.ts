@@ -13,14 +13,8 @@ type MasterTab = 'skills' | 'languages';
   selector: 'app-master-data',
   standalone: true,
   imports: [CommonModule, FormsModule, ReactiveFormsModule],
-  template: `
-
-  `,
-  styles: [
-    `
-
-    `
-  ]
+  templateUrl: 'master-data.component.html',
+  styleUrls: ['master-data.component.css']
 })
 export class MasterDataComponent implements OnInit, OnDestroy {
   masterSkillsList = signal<MasterSkill[]>([]);

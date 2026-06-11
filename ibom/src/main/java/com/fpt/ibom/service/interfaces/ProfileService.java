@@ -8,7 +8,9 @@ import com.fpt.ibom.dto.request.CreateProfileEducationRequest;
 import com.fpt.ibom.dto.request.CreateProfileLanguageRequest;
 import com.fpt.ibom.dto.request.CreateProfileRequest;
 import com.fpt.ibom.dto.request.CreateProfileSkillsRequest;
+import com.fpt.ibom.dto.request.CreateProjectProgrammingLanguagesRequest;
 import com.fpt.ibom.dto.request.CreateProjectRequest;
+import com.fpt.ibom.dto.request.CreateProjectToolsRequest;
 import com.fpt.ibom.dto.request.UpdateProfileCertificateRequest;
 import com.fpt.ibom.dto.request.UpdateProfileEducationRequest;
 import com.fpt.ibom.dto.request.UpdateProfileLanguageRequest;
@@ -19,7 +21,9 @@ import com.fpt.ibom.dto.response.CreateProfileEducationResponse;
 import com.fpt.ibom.dto.response.CreateProfileLanguageResponse;
 import com.fpt.ibom.dto.response.CreateProfileResponse;
 import com.fpt.ibom.dto.response.CreateProfileSkillsResponse;
+import com.fpt.ibom.dto.response.CreateProjectProgrammingLanguagesResponse;
 import com.fpt.ibom.dto.response.CreateProjectResponse;
+import com.fpt.ibom.dto.response.CreateProjectToolsResponse;
 import com.fpt.ibom.dto.response.GetProfileResponse;
 import com.fpt.ibom.dto.response.UpdateProfileCertificateResponse;
 import com.fpt.ibom.dto.response.UpdateProfileEducationResponse;
@@ -35,6 +39,8 @@ public interface ProfileService {
     List<GetProfileResponse> getProfilesByUserId(Long userId);
 
     ViewProfileResponse getProfileById(UUID id);
+
+    void deleteProfile(UUID id);
 
     Profile updateAboutMe(UUID id, com.fpt.ibom.dto.request.UpdateAboutMeRequest request);
 
@@ -58,6 +64,14 @@ public interface ProfileService {
     UpdateProjectResponse updateProject(UUID profileId, Long projectId, UpdateProjectRequest request);
 
     void deleteProject(UUID profileId, Long projectId);
+
+    CreateProjectProgrammingLanguagesResponse createProjectProgrammingLanguages(UUID profileId, Long projectId, CreateProjectProgrammingLanguagesRequest request);
+
+    CreateProjectToolsResponse createProjectTools(UUID profileId, Long projectId, CreateProjectToolsRequest request);
+
+    void deleteProjectTools (UUID profileId, Long projectId, Long toolsId);
+
+    void deleteProjectProgrammingLanguages (UUID profileId, Long projectId, Long progLangId);
 
     // ================= LANGUAGES =================
     CreateProfileLanguageResponse createProfileLanguage(UUID profileId, CreateProfileLanguageRequest request);

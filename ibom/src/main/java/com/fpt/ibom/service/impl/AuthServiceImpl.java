@@ -29,6 +29,7 @@ import com.fpt.ibom.repository.PasswordResetTokenRepository;
 import com.fpt.ibom.repository.RefreshTokenRepository;
 import com.fpt.ibom.repository.UserRepository;
 import com.fpt.ibom.security.JwtTokenProvider;
+import com.fpt.ibom.service.EmailService;
 import com.fpt.ibom.service.interfaces.AuthService;
 
 import jakarta.transaction.Transactional;
@@ -41,7 +42,7 @@ public class AuthServiceImpl implements AuthService {
     private final UserRepository userRepository;
     private final PasswordResetTokenRepository pwResetTokenRepository;
     private final RefreshTokenRepository refreshTokenRepository;
-
+    private final EmailService emailService;
     private final JwtTokenProvider jwtTokenProvider;
     private final PasswordEncoder passwordEncoder;
 
@@ -206,6 +207,7 @@ public class AuthServiceImpl implements AuthService {
         Random rng = new Random();
         int codeRng = 100000 + rng.nextInt(900000);
         String verificationCode = String.valueOf(codeRng);
+        
 
         if (userOpt.isEmpty()) {
             return ForgotPasswordResponse.builder()
@@ -223,6 +225,7 @@ public class AuthServiceImpl implements AuthService {
 
         pwResetTokenRepository.save(passwordResetToken);
 
+        emailService.sendVerificationCode(email, verificationCode);
 
         return ForgotPasswordResponse.builder()
                 .message(genericMessage)
@@ -267,8 +270,7 @@ public class AuthServiceImpl implements AuthService {
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
 
-        token.setVerified(true);
-        pwResetTokenRepository.save(token);
+        pwResetTokenRepository.delete(token);
 
         return ResetPasswordResponse.builder()
                 .message("Password reset successful.")

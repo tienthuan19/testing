@@ -11,27 +11,42 @@ import org.springframework.stereotype.Service;
 import com.fpt.ibom.dto.request.CreateProfileCertificateRequest;
 import com.fpt.ibom.dto.request.CreateProfileEducationRequest;
 import com.fpt.ibom.dto.request.CreateProfileRequest;
+import com.fpt.ibom.dto.request.CreateProjectProgrammingLanguagesRequest;
+import com.fpt.ibom.dto.request.CreateProjectToolsRequest;
 import com.fpt.ibom.dto.request.UpdateProfileCertificateRequest;
 import com.fpt.ibom.dto.request.UpdateProfileEducationRequest;
 import com.fpt.ibom.dto.response.CertificateResponse;
 import com.fpt.ibom.dto.response.CreateProfileCertificateResponse;
 import com.fpt.ibom.dto.response.CreateProfileEducationResponse;
 import com.fpt.ibom.dto.response.CreateProfileResponse;
+import com.fpt.ibom.dto.response.CreateProjectProgrammingLanguagesResponse;
+import com.fpt.ibom.dto.response.CreateProjectToolsResponse;
 import com.fpt.ibom.dto.response.EducationResponse;
 import com.fpt.ibom.dto.response.GetProfileResponse;
+import com.fpt.ibom.dto.response.ProjectProgrammingLanguagesResponse;
+import com.fpt.ibom.dto.response.ProjectToolsResponse;
 import com.fpt.ibom.dto.response.UpdateProfileCertificateResponse;
 import com.fpt.ibom.dto.response.UpdateProfileEducationResponse;
 import com.fpt.ibom.dto.response.ViewProfileResponse;
 import com.fpt.ibom.entity.Certificate;
 import com.fpt.ibom.entity.Education;
 import com.fpt.ibom.entity.Profile;
+import com.fpt.ibom.entity.Project;
+import com.fpt.ibom.entity.ProjectProgrammingLanguages;
+import com.fpt.ibom.entity.ProjectTools;
 import com.fpt.ibom.entity.User;
+import com.fpt.ibom.entity.master.ProgrammingLanguages;
+import com.fpt.ibom.entity.master.Tools;
 import com.fpt.ibom.exception.BadRequestException;
 import com.fpt.ibom.exception.ResourceNotFoundException;
 import com.fpt.ibom.mapper.ProfileMapper;
 import com.fpt.ibom.repository.CertificateRepository;
 import com.fpt.ibom.repository.EducationRepository;
+import com.fpt.ibom.repository.MasterProgrammingLanguagesRepository;
+import com.fpt.ibom.repository.MasterToolsRepository;
 import com.fpt.ibom.repository.ProfileRepository;
+import com.fpt.ibom.repository.ProjectProgrammingLanguagesRepository;
+import com.fpt.ibom.repository.ProjectToolsRepository;
 import com.fpt.ibom.repository.UserRepository;
 import com.fpt.ibom.service.interfaces.ProfileService;
 
@@ -50,11 +65,17 @@ public class ProfileServiceImpl implements ProfileService {
     private final CertificateRepository certificateRepository;
 
     private final com.fpt.ibom.repository.ProjectRepository projectRepository;
+    private final com.fpt.ibom.repository.ProjectProgrammingLanguagesRepository projectProgrammingLanguagesRepository;
+    private final com.fpt.ibom.repository.ProjectToolsRepository projectToolsRepository;
     private final com.fpt.ibom.repository.ProfileLanguageRepository profileLanguageRepository;
     private final com.fpt.ibom.repository.ProfileSkillsRepository profileSkillsRepository;
 
     private final com.fpt.ibom.repository.MasterLanguageRepository masterLanguageRepository;
     private final com.fpt.ibom.repository.MasterSkillsRepository masterSkillsRepository;
+    private final com.fpt.ibom.repository.MasterToolsRepository masterToolsRepository;
+    private final com.fpt.ibom.repository.MasterProgrammingLanguagesRepository masterProgrammingLanguagesRepository;
+    
+    
 
     public ProfileServiceImpl(
             UserRepository userRepository,
@@ -65,7 +86,11 @@ public class ProfileServiceImpl implements ProfileService {
             com.fpt.ibom.repository.ProfileLanguageRepository profileLanguageRepository,
             com.fpt.ibom.repository.ProfileSkillsRepository profileSkillsRepository,
             com.fpt.ibom.repository.MasterLanguageRepository masterLanguageRepository,
-            com.fpt.ibom.repository.MasterSkillsRepository masterSkillsRepository) {
+            com.fpt.ibom.repository.MasterSkillsRepository masterSkillsRepository,
+            ProjectProgrammingLanguagesRepository projectProgrammingLanguagesRepository,
+            ProjectToolsRepository projectToolsRepository,
+            MasterToolsRepository masterToolsRepository,
+            MasterProgrammingLanguagesRepository masterProgrammingLanguagesRepository) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.educationRepository = educationRepository;
@@ -75,6 +100,10 @@ public class ProfileServiceImpl implements ProfileService {
         this.profileSkillsRepository = profileSkillsRepository;
         this.masterLanguageRepository = masterLanguageRepository;
         this.masterSkillsRepository = masterSkillsRepository;
+        this.masterProgrammingLanguagesRepository = masterProgrammingLanguagesRepository;
+        this.masterToolsRepository = masterToolsRepository;
+        this.projectProgrammingLanguagesRepository = projectProgrammingLanguagesRepository;
+        this.projectToolsRepository = projectToolsRepository;
     }
 
 
@@ -241,6 +270,15 @@ public class ProfileServiceImpl implements ProfileService {
                                                 .build());    
         }
         return getProfileResponses;
+    }
+
+    @Override
+    @Transactional
+    public void deleteProfile(UUID profileId){
+        Profile profile = profileRepository.findById(profileId)
+                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
+
+        profileRepository.delete(profile);
     }
 
     @Override
@@ -421,8 +459,8 @@ public class ProfileServiceImpl implements ProfileService {
         project.setPosition(request.getPosition());
         project.setTeamSize(request.getTeamSize());
         project.setResponsibilities(request.getResponsibilities());
-        project.setTechnologiesUsed(request.getTechnologiesUsed());
-
+        project.setTools(new java.util.ArrayList<>());
+        project.setProgrammingLanguages(new java.util.ArrayList<>());
         projectRepository.save(project);
 
         return com.fpt.ibom.dto.response.CreateProjectResponse.builder()
@@ -436,9 +474,21 @@ public class ProfileServiceImpl implements ProfileService {
                 .position(project.getPosition())
                 .teamSize(project.getTeamSize())
                 .responsibilities(project.getResponsibilities())
-                .technologiesUsed(project.getTechnologiesUsed())
+                .projectTools(project.getTools().stream()
+                                .map(tool -> ProjectToolsResponse.builder()
+                                            .id(tool.getTools().getId())
+                                            .name(tool.getTools().getName())
+                                            .build())
+                                    .toList())
+                .projectProgrammingLanguages(project.getProgrammingLanguages().stream()
+                                .map(progLang -> ProjectProgrammingLanguagesResponse.builder()
+                                                .id(progLang.getProgrammingLanguages().getId())
+                                                .name(progLang.getProgrammingLanguages().getName())
+                                                .build())
+                                    .toList())
                 .build();
     }
+
 
     @Override
     @Transactional
@@ -469,9 +519,7 @@ public class ProfileServiceImpl implements ProfileService {
             project.setTeamSize(request.getTeamSize());
         if (request.getResponsibilities() != null)
             project.setResponsibilities(request.getResponsibilities());
-        if (request.getTechnologiesUsed() != null)
-            project.setTechnologiesUsed(request.getTechnologiesUsed());
-
+        
         projectRepository.save(project);
 
         return com.fpt.ibom.dto.response.UpdateProjectResponse.builder()
@@ -484,9 +532,127 @@ public class ProfileServiceImpl implements ProfileService {
                 .position(project.getPosition())
                 .teamSize(project.getTeamSize())
                 .responsibilities(project.getResponsibilities())
-                .technologiesUsed(project.getTechnologiesUsed())
                 .build();
     }
+
+    @Override
+    @Transactional
+    public void deleteProjectTools (UUID profileId, Long projectId, Long toolsId){
+        ProjectTools pt = projectToolsRepository.findById(toolsId)
+            .orElseThrow(() -> new ResourceNotFoundException("ProjectTools not found"));
+
+        if (!pt.getProject().getId().equals(projectId)) {
+            throw new IllegalArgumentException("Tool does not belong to this project");
+        }
+
+        if (!pt.getProject().getProfile().getId().equals(profileId)) {
+            throw new IllegalArgumentException("You do not have permission to delete this tool");
+        }
+        projectToolsRepository.delete(pt);
+
+    }
+
+    @Override
+    public void deleteProjectProgrammingLanguages (UUID profileId, Long projectId, Long progLangId){
+        
+        ProjectProgrammingLanguages ppl = projectProgrammingLanguagesRepository.findById(progLangId)
+                .orElseThrow(() -> new ResourceNotFoundException("Programming language not found"));
+
+        if (!ppl.getProject().getId().equals(projectId)) {
+            throw new IllegalArgumentException("This language does not belong to this project");
+        }
+
+        if (!ppl.getProject().getProfile().getId().equals(profileId)) {
+            throw new IllegalArgumentException("Permission denied");
+        }
+
+        projectProgrammingLanguagesRepository.delete(ppl);
+    }
+
+    @Override
+    public CreateProjectProgrammingLanguagesResponse createProjectProgrammingLanguages(UUID profileId, Long projectId, CreateProjectProgrammingLanguagesRequest request){
+        Profile profile = profileRepository.findById(profileId)
+                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
+        
+        if (!project.getProfile().getId().equals(profileId)){
+            throw new BadRequestException("Project does not belong to profile");
+        }
+        ProgrammingLanguages programmingLanguage = masterProgrammingLanguagesRepository
+                .findById(request.getProgrammingLanguagesId())
+                .orElseThrow(() -> new ResourceNotFoundException("Programming language not found"));
+
+        
+        boolean exists = projectProgrammingLanguagesRepository
+            .existsByProjectIdAndProgrammingLanguagesId(projectId, request.getProgrammingLanguagesId());
+
+        if (exists) {
+            throw new BadRequestException("Programming language already added to project");
+        }
+    
+        ProjectProgrammingLanguages entity = ProjectProgrammingLanguages.builder()
+            .project(project)
+            .programmingLanguages(programmingLanguage)
+            .build();
+        projectProgrammingLanguagesRepository.save(entity);
+        
+        return CreateProjectProgrammingLanguagesResponse.builder()
+            .projectId(projectId)
+            .programmingLanguagesId(programmingLanguage.getId())
+            .programmingLanguagesName(programmingLanguage.getName())
+            .build();
+
+    }
+
+    
+    @Override
+    public CreateProjectToolsResponse createProjectTools(
+            UUID profileId,
+            Long projectId,
+            CreateProjectToolsRequest request) {
+        // 1. Validate profile
+        Profile profile = profileRepository.findById(profileId)
+                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
+
+        // 2. Validate project
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
+
+        // 3. Check project belongs to profile (IMPORTANT)
+        if (!project.getProfile().getId().equals(profileId)) {
+            throw new BadRequestException("Project does not belong to profile");
+        }
+
+        // 4. Validate tool
+        Tools tool = masterToolsRepository.findById(request.getToolsId())
+                .orElseThrow(() -> new ResourceNotFoundException("Tools not found"));
+
+        // 5. Check duplicate
+        boolean exists = projectToolsRepository
+                .existsByProjectIdAndToolsId(projectId, request.getToolsId());
+
+        if (exists) {
+            throw new BadRequestException("Tools already added to project");
+        }
+
+        // 6. Create mapping entity
+        ProjectTools entity = ProjectTools.builder()
+                .project(project)
+                .tools(tool)
+                .build();
+
+        projectToolsRepository.save(entity);
+
+        // 7. Return response
+        return CreateProjectToolsResponse.builder()
+                .projectId(projectId)
+                .toolsId(tool.getId())
+                .toolsName(tool.getName())
+                .build();
+        }
+
+
 
     @Override
     @Transactional

@@ -5,6 +5,6 @@ import lombok.Data;
 
 @Data
 public class CopyProfileRequest {
-    @NotBlank
+    @NotBlank (message="")
     private String profileName;
 }

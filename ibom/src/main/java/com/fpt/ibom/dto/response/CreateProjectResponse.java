@@ -1,6 +1,7 @@
 package com.fpt.ibom.dto.response;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import lombok.AllArgsConstructor;
@@ -23,6 +24,8 @@ public class CreateProjectResponse {
     private String position;
     private Integer teamSize;
     private String responsibilities;
-    private String technologiesUsed;
+    private List<ProjectToolsResponse> projectTools;
+    private List<ProjectProgrammingLanguagesResponse> projectProgrammingLanguages;
 }
+
 

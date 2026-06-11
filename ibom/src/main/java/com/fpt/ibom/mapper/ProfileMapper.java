@@ -6,7 +6,9 @@ import com.fpt.ibom.dto.response.CertificateResponse;
 import com.fpt.ibom.dto.response.EducationResponse;
 import com.fpt.ibom.dto.response.ProfileLanguageResponse;
 import com.fpt.ibom.dto.response.ProfileSkillsResponse;
+import com.fpt.ibom.dto.response.ProjectProgrammingLanguagesResponse;
 import com.fpt.ibom.dto.response.ProjectResponse;
+import com.fpt.ibom.dto.response.ProjectToolsResponse;
 import com.fpt.ibom.dto.response.ViewProfileResponse;
 import com.fpt.ibom.entity.Certificate;
 import com.fpt.ibom.entity.Education;
@@ -14,6 +16,8 @@ import com.fpt.ibom.entity.Profile;
 import com.fpt.ibom.entity.ProfileLanguage;
 import com.fpt.ibom.entity.ProfileSkills;
 import com.fpt.ibom.entity.Project;
+import com.fpt.ibom.entity.ProjectProgrammingLanguages;
+import com.fpt.ibom.entity.ProjectTools;
 
 public class ProfileMapper {
     
@@ -99,10 +103,32 @@ public class ProfileMapper {
                                 .position(p.getPosition())
                                 .teamSize(p.getTeamSize())
                                 .responsibilities(p.getResponsibilities())
-                                .technologiesUsed(p.getTechnologiesUsed())
+                                .programmingLanguages(mapProgrammingLanguages(p.getProgrammingLanguages()))
+                                .tools(mapTools(p.getTools()))
                                 .build())
                         .toList();
         }
+        private static List<ProjectProgrammingLanguagesResponse> mapProgrammingLanguages(List<ProjectProgrammingLanguages> projectProgrammingLanguages) {
+                if (projectProgrammingLanguages == null) return List.of();
+                return projectProgrammingLanguages.stream()
+                        .map(pl -> ProjectProgrammingLanguagesResponse.builder()
+                                .id(pl.getId())
+                                .name(pl.getProgrammingLanguages() != null ? pl.getProgrammingLanguages().getName() : null)
+                                .build())
+                        .toList();
+        }
+        private static List<ProjectToolsResponse> mapTools(List<ProjectTools> projectTools) {
+                if (projectTools == null) return List.of();
+                return projectTools.stream()
+                        .map(pt -> ProjectToolsResponse.builder()
+                                .id(pt.getId())
+                                .name(pt.getTools() != null ? pt.getTools().getName() : null)
+                                .build())
+                        .toList();
+        }
+
+
+
 
         // ================= LANGUAGES =================
         

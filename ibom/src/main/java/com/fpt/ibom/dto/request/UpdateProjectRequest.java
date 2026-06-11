@@ -12,7 +12,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UpdateProjectRequest {
-
     private String description;
     private Boolean isCompleted;
     private LocalDate startDate;
@@ -20,6 +19,8 @@ public class UpdateProjectRequest {
     private String position;
     private Integer teamSize;
     private String responsibilities;
-    private String technologiesUsed;
 }
+
+
+
 

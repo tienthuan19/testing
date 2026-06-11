@@ -15,18 +15,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.fpt.ibom.dto.request.CreateMasterLanguageRequest;
-import com.fpt.ibom.dto.request.CreateMasterSkillsRequest;
-import com.fpt.ibom.dto.request.UpdateMasterLanguageRequest;
-import com.fpt.ibom.dto.request.UpdateMasterSkillsRequest;
-import com.fpt.ibom.dto.response.CreateMasterLanguageResponse;
-import com.fpt.ibom.dto.response.CreateMasterSkillsResponse;
-import com.fpt.ibom.dto.response.GetMasterLanguageResponse;
-import com.fpt.ibom.dto.response.GetMasterSkillsResponse;
-import com.fpt.ibom.dto.response.UpdateMasterLanguageResponse;
-import com.fpt.ibom.dto.response.UpdateMasterSkillsResponse;
 import com.fpt.ibom.service.interfaces.MasterDataService;
-
+import com.fpt.ibom.dto.response.*;
+import com.fpt.ibom.dto.request.*;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -50,6 +41,22 @@ public class MasterDataController {
         CreateMasterLanguageResponse response = masterDataService.createMasterLanguages(request);
         return ResponseEntity.ok(response);
     }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @PostMapping("/tools")
+    public ResponseEntity<CreateMasterToolsResponse> createMasterTools(@Valid @RequestBody CreateMasterToolsRequest request) {
+        CreateMasterToolsResponse response = masterDataService.createMasterTools(request);
+        return ResponseEntity.ok(response);
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @PostMapping("/programminglanguages")
+    public ResponseEntity<CreateMasterProgrammingLanguagesResponse> createMasterProgrammingLanguages(@Valid @RequestBody CreateMasterProgrammingLanguagesRequest request) {
+        CreateMasterProgrammingLanguagesResponse response = masterDataService.createMasterProgrammingLanguages(request);
+        return ResponseEntity.ok(response);
+    }
+
+    
 
     @GetMapping("/skills")
     public ResponseEntity<List<GetMasterSkillsResponse>> searchSkills(@RequestParam(required = false) String search) {
@@ -89,4 +96,62 @@ public class MasterDataController {
         masterDataService.deleteMasterLanguages(id);
         return ResponseEntity.ok().build();
     }
+    @GetMapping("/tools")
+public ResponseEntity<List<GetMasterToolsResponse>> searchTools(
+        @RequestParam(required = false) String search) {
+
+    List<GetMasterToolsResponse> responses = masterDataService.searchTools(search);
+    return ResponseEntity.ok(responses);
+}
+
+    @GetMapping("/programming-languages")
+    public ResponseEntity<List<GetMasterProgrammingLanguagesResponse>> searchProgrammingLanguages(
+            @RequestParam(required = false) String search) {
+
+        List<GetMasterProgrammingLanguagesResponse> responses =
+                masterDataService.searchProgrammingLanguages(search);
+
+        return ResponseEntity.ok(responses);
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @PutMapping("/tools/{id}")
+    public ResponseEntity<UpdateMasterToolsResponse> updateMasterTools(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateMasterToolsRequest request) {
+
+        UpdateMasterToolsResponse response =
+                masterDataService.updateMasterTools(id, request);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @PutMapping("/programming-languages/{id}")
+    public ResponseEntity<UpdateMasterProgrammingLanguagesResponse> updateMasterProgrammingLanguages(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateMasterProgrammingLanguagesRequest request) {
+
+        UpdateMasterProgrammingLanguagesResponse response =
+                masterDataService.updateMasterProgrammingLanguages(id, request);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @DeleteMapping("/tools/{id}")
+    public ResponseEntity<Void> deleteMasterTools(@PathVariable Long id) {
+
+        masterDataService.deleteMasterTools(id);
+        return ResponseEntity.ok().build();
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @DeleteMapping("/programming-languages/{id}")
+    public ResponseEntity<Void> deleteMasterProgrammingLanguages(@PathVariable Long id) {
+
+        masterDataService.deleteMasterProgrammingLanguages(id);
+        return ResponseEntity.ok().build();
+    }
+
 }
