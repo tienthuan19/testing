@@ -18,14 +18,19 @@ import com.fpt.ibom.dto.response.CreateMasterProgrammingLanguagesResponse;
 import com.fpt.ibom.dto.response.CreateMasterSenioritiesResponse;
 import com.fpt.ibom.dto.response.CreateMasterSkillsResponse;
 import com.fpt.ibom.dto.response.CreateMasterToolsResponse;
+import com.fpt.ibom.dto.response.GetMasterFileFormatsResponse;
 import com.fpt.ibom.dto.response.GetMasterLanguageResponse;
 import com.fpt.ibom.dto.response.GetMasterProgrammingLanguagesResponse;
+import com.fpt.ibom.dto.response.GetMasterSenioritiesResponse;
 import com.fpt.ibom.dto.response.GetMasterSkillsResponse;
 import com.fpt.ibom.dto.response.GetMasterToolsResponse;
 import com.fpt.ibom.dto.response.UpdateMasterLanguageResponse;
 import com.fpt.ibom.dto.response.UpdateMasterProgrammingLanguagesResponse;
+import com.fpt.ibom.dto.response.UpdateMasterSenioritiesResponse;
 import com.fpt.ibom.dto.response.UpdateMasterSkillsResponse;
 import com.fpt.ibom.dto.response.UpdateMasterToolsResponse;
+import com.fpt.ibom.dto.response.*;
+import com.fpt.ibom.dto.request.*;
 public interface MasterDataService {
 
     CreateMasterSkillsResponse createMasterSkills(CreateMasterSkillsRequest request);
@@ -39,16 +44,21 @@ public interface MasterDataService {
     List<GetMasterLanguageResponse> searchLanguages(String search);
     List<GetMasterToolsResponse> searchTools(String search);
     List<GetMasterProgrammingLanguagesResponse> searchProgrammingLanguages(String search);
-    
+    List<GetMasterSenioritiesResponse> searchSeniorities(String search);
+    List<GetMasterFileFormatsResponse> searchFileFormats(String search);
+
     void deleteMasterSkills(Long id);
     void deleteMasterLanguages(Long id);
     void deleteMasterTools(Long id);
     void deleteMasterProgrammingLanguages(Long id);
+    void deleteMasterSeniorities(Long id);
+    void deleteMasterFileFormats(Long id);
     
     UpdateMasterToolsResponse updateMasterTools(Long id, UpdateMasterToolsRequest request);
     UpdateMasterProgrammingLanguagesResponse updateMasterProgrammingLanguages(Long id, UpdateMasterProgrammingLanguagesRequest request);
     UpdateMasterSkillsResponse updateMasterSkills(Long id, UpdateMasterSkillsRequest request);
     UpdateMasterLanguageResponse updateMasterLanguages(Long id, UpdateMasterLanguageRequest request);
-    
+    UpdateMasterSenioritiesResponse updateMasterSeniorities(Long id, UpdateMasterSenioritiesRequest request);
+    UpdateMasterFileFormatsResponse updateMasterFileFormats(Long id, UpdateMasterFileFormatsRequest request);
 
 }

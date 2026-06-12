@@ -56,7 +56,30 @@ public class MasterDataController {
         return ResponseEntity.ok(response);
     }
 
-    
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @PostMapping("/seniorities")
+    public ResponseEntity<CreateMasterSenioritiesResponse> createMasterSeniorities(@Valid @RequestBody CreateMasterSenioritiesRequest request) {
+        CreateMasterSenioritiesResponse response = masterDataService.createMasterSeniorities(request);
+        return ResponseEntity.ok(response);
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @PostMapping("/file-formats")
+    public ResponseEntity<CreateMasterFileFormatResponse> createMasterFileFormats(@Valid @RequestBody CreateMasterFileFormatRequest request) {
+        CreateMasterFileFormatResponse response = masterDataService.createMasterFileFormats(request);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/seniorities?search=")
+    public ResponseEntity<List<GetMasterSenioritiesResponse>> searchSeniorities(@RequestParam(required = false) String search) {
+        List<GetMasterSenioritiesResponse> responses = masterDataService.searchSeniorities(search);
+        return ResponseEntity.ok(responses);
+    }
+    @GetMapping("/file-formats?search")
+    public ResponseEntity<List<GetMasterFileFormatsResponse>> searchFileFormats(@RequestParam(required = false) String search) {
+        List<GetMasterFileFormatsResponse> responses = masterDataService.searchFileFormats(search);
+        return ResponseEntity.ok(responses);
+    }
 
     @GetMapping("/skills")
     public ResponseEntity<List<GetMasterSkillsResponse>> searchSkills(@RequestParam(required = false) String search) {
@@ -82,6 +105,22 @@ public class MasterDataController {
         UpdateMasterLanguageResponse response = masterDataService.updateMasterLanguages(id, request);
         return ResponseEntity.ok(response);
     }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @PutMapping("/seniorities/{id}")
+    public ResponseEntity<UpdateMasterSenioritiesResponse> updateMasterSeniorities(@PathVariable Long id, @Valid @RequestBody UpdateMasterSenioritiesRequest request) {
+        UpdateMasterSenioritiesResponse response = masterDataService.updateMasterSeniorities(id, request);
+        return ResponseEntity.ok(response);
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @PutMapping("/file-formats/{id}")
+    public ResponseEntity<UpdateMasterFileFormatsResponse> updateMasterFileFormat(@PathVariable Long id, @Valid @RequestBody UpdateMasterFileFormatsRequest request) {
+        UpdateMasterFileFormatsResponse response = masterDataService.updateMasterFileFormats(id, request);
+        return ResponseEntity.ok(response);
+    }
+
+    
 
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     @DeleteMapping("/skills/{id}")
@@ -151,6 +190,20 @@ public ResponseEntity<List<GetMasterToolsResponse>> searchTools(
     public ResponseEntity<Void> deleteMasterProgrammingLanguages(@PathVariable Long id) {
 
         masterDataService.deleteMasterProgrammingLanguages(id);
+        return ResponseEntity.ok().build();
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @DeleteMapping("/seniorities/{id}")
+    public ResponseEntity<Void> deleteMasterSeniorities(@PathVariable Long id) {
+        masterDataService.deleteMasterSeniorities(id);
+        return ResponseEntity.ok().build();
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @DeleteMapping("/file-formats/{id}")
+    public ResponseEntity<Void> deleteMasterFileFormat(@PathVariable Long id) {
+        masterDataService.deleteMasterFileFormats(id);
         return ResponseEntity.ok().build();
     }
 

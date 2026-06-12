@@ -312,5 +312,6 @@ public class ProfileController {
         profileService.deleteProfileSkill(id, skillId);
         return ResponseEntity.ok().build();
     }
+
 }
 

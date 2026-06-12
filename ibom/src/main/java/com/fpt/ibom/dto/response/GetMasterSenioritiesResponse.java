@@ -14,7 +14,7 @@ public class GetMasterSenioritiesResponse {
     private Long id;
     private String name;
     private int fromExperience;
-    private int toExperience;
+    private Integer toExperience;
     private String createdBy;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

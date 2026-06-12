@@ -13,17 +13,33 @@ import com.fpt.ibom.entity.master.Seniorities;
 public interface MasterSenioritiesRepository extends JpaRepository<Seniorities, Long> {
     
 
-@Query("""
-    SELECT s FROM Seniorities s
-    WHERE 
-        (:toExperience IS NULL OR s.fromExperience < :toExperience)
-    AND 
-        (s.toExperience IS NULL OR s.toExperience > :fromExperience)
-""")
-List<Seniorities> findOverlappingRanges(
-        @Param("fromExperience") int fromExperience,
-        @Param("toExperience") Integer toExperience
-);
+    @Query("""
+        SELECT s FROM Seniorities s
+        WHERE 
+            (:toExperience IS NULL OR s.fromExperience < :toExperience)
+        AND 
+            (s.toExperience IS NULL OR s.toExperience > :fromExperience)
+    """)
+    List<Seniorities> findOverlappingRanges(
+            @Param("fromExperience") int fromExperience,
+            @Param("toExperience") Integer toExperience
+    );
 
+    List<Seniorities> findByNameContainingIgnoreCase(String search);
+
+    @Query("""
+            SELECT s FROM Seniorities s
+            WHERE s.id <> :id
+            AND 
+                (:toExperience IS NULL OR s.fromExperience < :toExperience)
+            AND 
+                (s.toExperience IS NULL OR s.toExperience > :fromExperience)
+        """)
+        List<Seniorities> findOverlappingRangesExcludeId(
+                @Param("id") Long id,
+                @Param("fromExperience") int fromExperience,
+                @Param("toExperience") Integer toExperience
+        );
+    
 
 }
