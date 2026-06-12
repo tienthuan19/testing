@@ -164,3 +164,57 @@ export interface UpdateProjectRequest {
   technologiesUsed?: string;
 }
 
+export interface CreateEducationResponse {
+  id: number;
+  profileId: string;
+  schoolName: string;
+  degree: string;
+  fieldOfStudy: string;
+  isCompleted: boolean;
+  startDate: string;
+  endDate?: string;
+}
+
+// ============ Create payloads (for CRUD modals) ============
+
+export interface CreateProfileEducationRequest {
+  schoolName: string;
+  degree: string;
+  fieldOfStudy: string;
+  isCompleted: boolean;
+  startDate: string; // ISO date
+  endDate?: string; // ISO date
+}
+
+export interface CreateProfileCertificateRequest {
+  name: string;
+  issueDate: string; // ISO date
+}
+
+export type LanguageLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+
+export interface CreateProfileLanguageRequest {
+  languageId: number;
+  level: LanguageLevel;
+}
+
+export interface CreateProfileSkillsRequest {
+  skillId: number;
+  experienceYears: number;
+  lastUsed: string;
+}
+
+export interface CreateProjectRequest {
+  name: string;
+  description: string;
+  isCompleted: boolean;
+  startDate: string; // ISO date
+  endDate?: string; // ISO date
+  position: string;
+  teamSize: number;
+  responsibilities?: string;
+  programmingLanguageIds?: number[];
+  toolIds?: number[];
+}
+
+

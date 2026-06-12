@@ -16,6 +16,11 @@ import {
   UpdateProfileLanguageRequest,
   UpdateProfileSkillsRequest,
   UpdateProjectRequest,
+  CreateProfileEducationRequest,
+  CreateProfileCertificateRequest,
+  CreateProfileLanguageRequest,
+  CreateProfileSkillsRequest,
+  CreateProjectRequest,
 } from '../../models/profile.model';
 
 @Injectable({
@@ -74,7 +79,16 @@ export class ProfileService {
     );
   }
 
-  // ============ Education CRUD (editable forms) ============
+  // ============ Education CRUD ============
+  createEducation(profileId: string, request: CreateProfileEducationRequest): Observable<any> {
+    return this.http.post(`${this.apiUrl}/${profileId}/educations`, request).pipe(
+      catchError((error) => {
+        console.error('Create education failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
   updateEducation(profileId: string, educationId: number, request: UpdateProfileEducationRequest): Observable<any> {
     return this.http.put(
       `${this.apiUrl}/${profileId}/educations/${educationId}`,
@@ -97,6 +111,15 @@ export class ProfileService {
   }
 
   // ============ Certificate CRUD ============
+  createCertificate(profileId: string, request: CreateProfileCertificateRequest): Observable<any> {
+    return this.http.post(`${this.apiUrl}/${profileId}/certificate`, request).pipe(
+      catchError((error) => {
+        console.error('Create certificate failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
   updateCertificate(profileId: string, certificateId: number, request: UpdateProfileCertificateRequest): Observable<any> {
     return this.http.put(
       `${this.apiUrl}/${profileId}/certificate/${certificateId}`,
@@ -119,6 +142,15 @@ export class ProfileService {
   }
 
   // ============ Project CRUD ============
+  createProject(profileId: string, request: CreateProjectRequest): Observable<any> {
+    return this.http.post(`${this.apiUrl}/${profileId}/projects`, request).pipe(
+      catchError((error) => {
+        console.error('Create project failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
   updateProject(profileId: string, projectId: number, request: UpdateProjectRequest): Observable<any> {
     return this.http.put(`${this.apiUrl}/${profileId}/projects/${projectId}`, request).pipe(
       catchError((error) => {
@@ -138,6 +170,15 @@ export class ProfileService {
   }
 
   // ============ Language CRUD ============
+  createLanguage(profileId: string, request: CreateProfileLanguageRequest): Observable<any> {
+    return this.http.post(`${this.apiUrl}/${profileId}/languages`, request).pipe(
+      catchError((error) => {
+        console.error('Create language failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
   updateLanguage(profileId: string, languageId: number, request: UpdateProfileLanguageRequest): Observable<any> {
     return this.http.put(`${this.apiUrl}/${profileId}/languages/${languageId}`, request).pipe(
       catchError((error) => {
@@ -157,6 +198,15 @@ export class ProfileService {
   }
 
   // ============ Skills CRUD ============
+  createSkill(profileId: string, request: CreateProfileSkillsRequest): Observable<any> {
+    return this.http.post(`${this.apiUrl}/${profileId}/skills`, request).pipe(
+      catchError((error) => {
+        console.error('Create skill failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
   updateSkill(profileId: string, skillId: number, request: UpdateProfileSkillsRequest): Observable<any> {
     return this.http.put(`${this.apiUrl}/${profileId}/skills/${skillId}`, request).pipe(
       catchError((error) => {

@@ -288,7 +288,7 @@ public class ProfileServiceImpl implements ProfileService {
         Profile profile = profileRepository.findById(profileId)
                 .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
 
-        if (request.getIsCompleted() && request.getEndDate() == null) {
+        if (request.getIsCompleted() == true && request.getEndDate() == null) {
             throw new BadRequestException("End date is required when education is completed");
         }
         //unit test for all exceptions and cases.
@@ -296,6 +296,10 @@ public class ProfileServiceImpl implements ProfileService {
         if (request.getEndDate() != null &&
             request.getEndDate().isBefore(request.getStartDate())) {
             throw new BadRequestException("End date must be after start date");
+        }
+
+        if (request.getStartDate().isAfter(LocalDate.now())){
+            throw new BadRequestException("Start date must not be in the future");
         }
 
         Education education = Education.builder()

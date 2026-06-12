@@ -12,17 +12,9 @@ import {
   CreateProfileRequest,
   CreateProfileResponse,
   UpdateAboutMeRequest,
-  UpdateProfileEducationRequest,
-  UpdateProfileCertificateRequest,
-  UpdateProfileLanguageRequest,
-  UpdateProfileSkillsRequest,
-  UpdateProjectRequest,
   ViewProfileResponse,
-  EducationResponse,
-  CertificateResponse,
-  ProfileLanguageResponse,
-  ProfileSkillsResponse,
-  ProjectResponse,
+  UpdateProfileEducationRequest,
+  CreateProfileEducationRequest,
 } from '../../models/profile.model';
 
 //Tach html, css, ts -> 3 files.
@@ -40,6 +32,17 @@ export class ProfileComponent implements OnInit, OnDestroy {
   userProfiles = signal<any[]>([]);
   currentProfileId = signal<string | null>(null);
   currentProfileName = signal<string>('');
+
+  educationForm!: FormGroup;
+  educationFormOpen = signal(false);
+  educationSaveError = signal('');
+  educationSaveSuccess = signal('');
+
+  editingEducation = signal<any | null>(null);
+
+  educationSaveLoading = signal(false);
+
+
   profileContextLoading = signal<Record<string, boolean>>({
     about: false,
     education: false,
@@ -70,6 +73,19 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
   private readonly destroy$ = new Subject<void>();
 
+  private readonly initEducationForm = () => {
+    this.educationForm = this.fb.group({
+      id: [null],
+      schoolname: ['', [Validators.required]],
+      degree: ['', [Validators.required]],
+      fieldOfStudy: ['', [Validators.required]],
+      isCompleted: [false],
+      startDate: [''],
+      endDate: [''],
+    });
+  };
+
+
   // Backward-compatible stubs (UI template already references these)
   // NOTE: keep only one implementation of each method (avoids TS2393 duplicate members).
   constructor(
@@ -81,6 +97,8 @@ export class ProfileComponent implements OnInit, OnDestroy {
     private readonly router: Router,
     private readonly fb: FormBuilder
   ) {
+    this.initEducationForm();
+
     this.profileNameForm = this.fb.group({
       profileName: ['', [Validators.required, Validators.minLength(3)]],
     });
@@ -168,6 +186,11 @@ export class ProfileComponent implements OnInit, OnDestroy {
   }
 
   private loadProfileSections(): void {
+    // Re-create form model when (re)loading profile sections
+    // so the template always has a valid FormGroup instance.
+    // (prevents template errors during the first render)
+    this.initEducationForm();
+
     const profileId = this.currentProfileId();
     if (!profileId) return;
 
@@ -351,9 +374,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
     this.confirmationMessage.set('');
   }
 
-  // TODO: About saving is wired to updateProfile, because ProfileService currently lacks updateAboutMe.
   saveAbout(): void {
-
     if (!this.aboutForm || !this.currentProfileId()) return;
 
     this.aboutSaveError.set('');
@@ -375,9 +396,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
       technicalDescription: this.aboutForm.value.technicalDescription,
     };
 
-    // Backend updateAboutMe endpoint isn't implemented in ProfileService currently,
-    // so we call updateProfile with current id if available.
-    this.profileService.updateProfile(this.currentProfileId() as string, payload as any).subscribe({
+    this.profileService.updateAboutMe(this.currentProfileId() as string, payload as UpdateAboutMeRequest).subscribe({
       next: () => {
         this.isLoading.set(false);
         this.aboutSaveSuccess.set('About saved successfully.');
@@ -407,8 +426,81 @@ export class ProfileComponent implements OnInit, OnDestroy {
     });
   }
 
+  editEducation(item: any): void {
+    this.educationSaveError.set('');
+    this.educationSaveSuccess.set('');
+    this.editingEducation.set(item ?? null);
+
+    this.educationFormOpen.set(true);
+
+    if (!item) return;
+
+    this.educationForm.patchValue({
+      id: item.id,
+      schoolname: item.schoolname ?? '',
+      degree: item.degree ?? '',
+      fieldOfStudy: item.fieldOfStudy ?? '',
+      isCompleted: item.isCompleted ?? false,
+      startDate: item.startDate ? String(item.startDate).slice(0, 10) : '',
+      endDate: item.endDate ? String(item.endDate).slice(0, 10) : '',
+    });
+  }
+
+  saveEducation(): void {
+    if (!this.currentProfileId()) return;
+
+    this.educationSaveError.set('');
+    this.educationSaveSuccess.set('');
+
+    if (!this.educationForm || this.educationForm.invalid) {
+      this.educationSaveError.set('Please fill all required Education fields.');
+      return;
+    }
+
+    this.educationSaveLoading.set(true);
+
+    const profileId = this.currentProfileId() as string;
+    const raw = this.educationForm.value;
+
+    const payload: CreateProfileEducationRequest = {
+      schoolName: raw.schoolname,
+      degree: raw.degree,
+      fieldOfStudy: raw.fieldOfStudy,
+      isCompleted: !!raw.isCompleted,
+
+      startDate: raw.startDate ? new Date(raw.startDate).toISOString() : new Date().toISOString(),
+
+      endDate: raw.isCompleted && raw.endDate
+      ? new Date(raw.endDate).toISOString()
+      : undefined,
+
+    };
+
+    const editingId = raw.id as number | null;
+
+    const request$ = editingId
+      ? this.profileService.updateEducation(profileId, editingId, payload as unknown as UpdateProfileEducationRequest)
+      : this.profileService.createEducation(profileId, payload);
+
+    request$.subscribe({
+      next: () => {
+        this.educationSaveLoading.set(false);
+        this.educationSaveSuccess.set('Education saved successfully.');
+        this.educationFormOpen.set(false);
+        this.editingEducation.set(null);
+        this.loadProfileSections();
+      },
+      error: (err) => {
+        this.educationSaveLoading.set(false);
+        this.educationSaveError.set(err?.error?.message || 'Failed to save Education.');
+      },
+    });
+  }
+
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
   }
 }
+
+
