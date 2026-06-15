@@ -225,7 +225,9 @@ public class AuthServiceImpl implements AuthService {
 
         pwResetTokenRepository.save(passwordResetToken);
 
-        emailService.sendVerificationCode(email, verificationCode);
+        if (userOpt.isPresent()) {
+            emailService.sendVerificationCode(email, verificationCode);
+        }
 
         return ForgotPasswordResponse.builder()
                 .message(genericMessage)
