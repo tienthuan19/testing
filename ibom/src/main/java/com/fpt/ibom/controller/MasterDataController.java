@@ -50,7 +50,7 @@ public class MasterDataController {
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
-    @PostMapping("/programminglanguages")
+    @PostMapping("/programming-languages")
     public ResponseEntity<CreateMasterProgrammingLanguagesResponse> createMasterProgrammingLanguages(@Valid @RequestBody CreateMasterProgrammingLanguagesRequest request) {
         CreateMasterProgrammingLanguagesResponse response = masterDataService.createMasterProgrammingLanguages(request);
         return ResponseEntity.ok(response);
