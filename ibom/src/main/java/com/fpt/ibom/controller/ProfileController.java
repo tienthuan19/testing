@@ -230,7 +230,7 @@ public class ProfileController {
     public ResponseEntity<CreateProjectToolsResponse> createProjectTools(
             @PathVariable UUID id,
             @PathVariable Long projectId,
-            @Valid CreateProjectToolsRequest request){
+            @Valid @RequestBody CreateProjectToolsRequest request){
         profileService.createProjectTools(id, projectId, request);
         return ResponseEntity.ok().build();
     } 
@@ -238,7 +238,7 @@ public class ProfileController {
     public ResponseEntity<CreateProjectProgrammingLanguagesResponse> createProjectProgrammingLanguages(
             @PathVariable UUID id,
             @PathVariable Long projectId,
-            @Valid CreateProjectProgrammingLanguagesRequest request){
+            @Valid @RequestBody CreateProjectProgrammingLanguagesRequest request){
         profileService.createProjectProgrammingLanguages(id, projectId, request);
         return ResponseEntity.ok().build();
     }
