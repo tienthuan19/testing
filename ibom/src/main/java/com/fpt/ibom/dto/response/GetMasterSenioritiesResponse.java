@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 public class GetMasterSenioritiesResponse {
     private Long id;
     private String name;
-    private int fromExperience;
+    private Integer fromExperience;
     private Integer toExperience;
     private String createdBy;
     private LocalDateTime createdAt;

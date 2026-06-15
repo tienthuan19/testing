@@ -70,12 +70,12 @@ public class MasterDataController {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/seniorities?search=")
+    @GetMapping("/seniorities")
     public ResponseEntity<List<GetMasterSenioritiesResponse>> searchSeniorities(@RequestParam(required = false) String search) {
         List<GetMasterSenioritiesResponse> responses = masterDataService.searchSeniorities(search);
         return ResponseEntity.ok(responses);
     }
-    @GetMapping("/file-formats?search")
+    @GetMapping("/file-formats")
     public ResponseEntity<List<GetMasterFileFormatsResponse>> searchFileFormats(@RequestParam(required = false) String search) {
         List<GetMasterFileFormatsResponse> responses = masterDataService.searchFileFormats(search);
         return ResponseEntity.ok(responses);

@@ -16,5 +16,5 @@ public class CreateMasterSenioritiesRequest {
 
     private int fromExperience;
 
-    private int toExperience;
+    private Integer toExperience;
 }

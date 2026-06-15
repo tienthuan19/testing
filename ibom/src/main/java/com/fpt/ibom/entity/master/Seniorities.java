@@ -2,11 +2,16 @@ package com.fpt.ibom.entity.master;
 
 import java.time.LocalDateTime;
 
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -32,7 +37,7 @@ public class Seniorities {
     private String name;
 
     @Column(name="fromExperience")
-    private int fromExperience;
+    private Integer fromExperience;
 
     @Column(name="toExperience")
     private Integer toExperience;
@@ -40,9 +45,12 @@ public class Seniorities {
     @Column(name = "created_by")
     private String createdBy;
 
-    @Column(name = "created_at")
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @Column(name = "updated_at")
+    @UpdateTimestamp
+    @Column(name = "updated_at", nullable = false, updatable = true)
     private LocalDateTime updatedAt;
+
 }

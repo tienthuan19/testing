@@ -536,7 +536,7 @@ public class MasterDataServiceImpl implements MasterDataService {
         
         String name = request.getName().trim();
 
-        int from = request.getFromExperience();
+        Integer from = request.getFromExperience();
         Integer to = request.getToExperience();
 
         
@@ -559,6 +559,7 @@ public class MasterDataServiceImpl implements MasterDataService {
         seniorities.setName(name);
         seniorities.setFromExperience(from);
         seniorities.setToExperience(to);
+        seniorities.setUpdatedAt(LocalDateTime.now());
 
         Seniorities updated = masterSenioritiesRepository.save(seniorities);
 
