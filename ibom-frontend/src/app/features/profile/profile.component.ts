@@ -7,7 +7,10 @@ import { takeUntil } from 'rxjs/operators';
 import { AuthService } from '../../core/services/auth.service';
 import { ProfileService } from '../../core/services/profile.service';
 import { ToastService } from '../../core/services/toast.service';
+import { MasterDataService } from '../../core/services/master-data.service';
 import { UserInfoResponse } from '../../models/auth.model';
+import { forkJoin, of } from 'rxjs';
+import { switchMap } from 'rxjs/operators';
 import {
   CreateProfileRequest,
   CreateProfileResponse,
@@ -15,9 +18,11 @@ import {
   ViewProfileResponse,
   UpdateProfileEducationRequest,
   CreateProfileEducationRequest,
+  CreateProfileLanguageRequest,
+  UpdateProfileLanguageRequest,
+  LanguageLevel,
+  ProfileLanguageResponse,
 } from '../../models/profile.model';
-
-//Tach html, css, ts -> 3 files.
 
 @Component({
   selector: 'app-profile',
@@ -37,11 +42,36 @@ export class ProfileComponent implements OnInit, OnDestroy {
   educationFormOpen = signal(false);
   educationSaveError = signal('');
   educationSaveSuccess = signal('');
-
   editingEducation = signal<any | null>(null);
-
   educationSaveLoading = signal(false);
 
+  // Certificate UI state
+  certificateForm!: FormGroup;
+  certificateFormOpen = signal(false);
+  certificateSaveError = signal('');
+  certificateSaveSuccess = signal('');
+  certificateSaveLoading = signal(false);
+  editingCertificate = signal<any | null>(null);
+
+  languageForm!: FormGroup;
+  languageFormOpen = signal(false);
+  languageSaveError = signal('');
+  languageSaveSuccess = signal('');
+  languageSaveLoading = signal(false);
+  editingLanguage = signal<ProfileLanguageResponse | null>(null);
+
+  masterLanguages = signal<Array<{ id: number; name: string }>>([]);
+  languageLevels: LanguageLevel[] = ['INTERMEDIATE', 'BEGINNER', 'NATIVE', 'ADVANCED'];
+
+  // Skills UI state
+  skillsForm!: FormGroup;
+  skillsFormOpen = signal(false);
+  skillsSaveError = signal('');
+  skillsSaveSuccess = signal('');
+  skillsSaveLoading = signal(false);
+  editingSkill = signal<any | null>(null);
+
+  masterSkills = signal<Array<{ id: number; name: string }>>([]);
 
   profileContextLoading = signal<Record<string, boolean>>({
     about: false,
@@ -73,6 +103,20 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
   private readonly destroy$ = new Subject<void>();
 
+  // ================= PROJECT UI =================
+  projectForm!: FormGroup;
+  projectFormOpen = signal(false);
+  projectSaveError = signal('');
+  projectSaveSuccess = signal('');
+  projectSaveLoading = signal(false);
+  editingProject = signal<any | null>(null);
+
+  masterProgrammingLanguages = signal<Array<{ id: number; name: string }>>([]);
+  masterTools = signal<Array<{ id: number; name: string }>>([]);
+
+  selectedProgrammingLanguages = signal<number[]>([]);
+  selectedTools = signal<number[]>([]);
+
   private readonly initEducationForm = () => {
     this.educationForm = this.fb.group({
       id: [null],
@@ -85,19 +129,42 @@ export class ProfileComponent implements OnInit, OnDestroy {
     });
   };
 
+  private readonly initCertificateForm = () => {
+    this.certificateForm = this.fb.group({
+      id: [null],
+      name: ['', [Validators.required]],
+      issueDate: ['', [Validators.required]],
+    });
+  };
 
-  // Backward-compatible stubs (UI template already references these)
-  // NOTE: keep only one implementation of each method (avoids TS2393 duplicate members).
+  private readonly initProjectForm = () => {
+    this.projectForm = this.fb.group({
+      id: [null],
+      name: ['', [Validators.required]],
+      description: ['', [Validators.required]],
+      startDate: [''],
+      endDate: [''],
+      isCompleted: [false],
+      position: ['', [Validators.required]],
+      teamSize: [0, [Validators.required, Validators.min(0)]],
+      responsibilities: ['', [Validators.required]],
+      programmingLanguageId: [null],
+      toolId: [null],
+    });
+  };
+
   constructor(
-
     private readonly authService: AuthService,
     private readonly profileService: ProfileService,
     public readonly toastService: ToastService,
+    private readonly masterDataService: MasterDataService,
     private readonly activatedRoute: ActivatedRoute,
     private readonly router: Router,
     private readonly fb: FormBuilder
   ) {
     this.initEducationForm();
+    this.initCertificateForm();
+    this.initProjectForm(); // Safe initialization here
 
     this.profileNameForm = this.fb.group({
       profileName: ['', [Validators.required, Validators.minLength(3)]],
@@ -112,11 +179,22 @@ export class ProfileComponent implements OnInit, OnDestroy {
       characteristicDescription: ['', [Validators.required]],
       technicalDescription: ['', [Validators.required]],
     });
+
+    this.languageForm = this.fb.group({
+      id: [null],
+      languageId: [null, [Validators.required]],
+      level: [null, [Validators.required]],
+    });
+
+    this.skillsForm = this.fb.group({
+      id: [null],
+      skillId: [null, [Validators.required]],
+      experienceYears: [0, [Validators.required, Validators.min(0)]],
+      lastUsed: ['', [Validators.required]],
+    });
   }
 
-
   ngOnInit(): void {
-    // Subscribe to current user
     this.authService.currentUser$
       .pipe(takeUntil(this.destroy$))
       .subscribe((user) => {
@@ -126,7 +204,6 @@ export class ProfileComponent implements OnInit, OnDestroy {
         }
       });
 
-    // Load current user if not already loaded
     if (!this.currentUser()) {
       this.authService.getCurrentUser().subscribe({
         next: (user) => {
@@ -139,7 +216,6 @@ export class ProfileComponent implements OnInit, OnDestroy {
       this.loadUserProfiles();
     }
 
-    // Handle route parameter for deep linking
     this.activatedRoute.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       const profileId = params.get('profileId');
       if (profileId) {
@@ -149,7 +225,6 @@ export class ProfileComponent implements OnInit, OnDestroy {
   }
 
   private loadProfileFromUrl(profileId: string): void {
-    // Wait for profiles to load first
     if (this.userProfiles().length === 0) {
       setTimeout(() => this.loadProfileFromUrl(profileId), 100);
       return;
@@ -186,9 +261,6 @@ export class ProfileComponent implements OnInit, OnDestroy {
   }
 
   private loadProfileSections(): void {
-    // Re-create form model when (re)loading profile sections
-    // so the template always has a valid FormGroup instance.
-    // (prevents template errors during the first render)
     this.initEducationForm();
 
     const profileId = this.currentProfileId();
@@ -246,7 +318,6 @@ export class ProfileComponent implements OnInit, OnDestroy {
       },
     });
   }
-
 
   openCreateOptions(): void {
     this.createFlow.set('options');
@@ -410,12 +481,10 @@ export class ProfileComponent implements OnInit, OnDestroy {
   }
 
   loadUserProfiles(): void {
-
     this.isLoadingProfiles.set(true);
     this.profileService.getMyProfiles().subscribe({
       next: (responses) => {
         this.isLoadingProfiles.set(false);
-        // Unwrap profiles from GetProfileResponse
         const profiles = responses.map(r => r.profile).filter(p => p !== undefined && p !== null);
         this.userProfiles.set(profiles as any[]);
       },
@@ -446,6 +515,345 @@ export class ProfileComponent implements OnInit, OnDestroy {
     });
   }
 
+  private loadLanguagesMasterIfNeeded(): void {
+    if (this.masterLanguages().length > 0) return;
+
+    this.masterDataService.getMasterLanguageList().subscribe({
+      next: (list) => {
+        this.masterLanguages.set(
+          (list ?? []).map((l) => ({ id: l.id, name: l.name }))
+        );
+      },
+      error: (err) => console.error('Failed to load master languages:', err),
+    });
+  }
+
+  private loadSkillsMasterIfNeeded(): void {
+    if (this.masterSkills().length > 0) return;
+
+    this.masterDataService.getMasterSkillsList().subscribe({
+      next: (list) => {
+        this.masterSkills.set(
+          (list ?? []).map((s) => ({ id: s.id, name: s.name }))
+        );
+      },
+      error: (err) => console.error('Failed to load master skills:', err),
+    });
+  }
+
+  openLanguageFormNew(): void {
+    if (!this.currentProfileId()) return;
+
+    this.loadLanguagesMasterIfNeeded();
+    this.languageSaveError.set('');
+    this.languageSaveSuccess.set('');
+    this.editingLanguage.set(null);
+    this.languageFormOpen.set(true);
+    this.languageForm.reset({ id: null, languageId: null, level: null });
+  }
+
+  openSkillFormNew(): void {
+    if (!this.currentProfileId()) return;
+
+    this.loadSkillsMasterIfNeeded();
+    this.skillsSaveError.set('');
+    this.skillsSaveSuccess.set('');
+    this.editingSkill.set(null);
+    this.skillsFormOpen.set(true);
+    this.skillsForm.reset({
+      id: null,
+      skillId: null,
+      experienceYears: 0,
+      lastUsed: '',
+    });
+  }
+
+  editSkill(item: any): void {
+    if (!item) return;
+
+    this.skillsSaveError.set('');
+    this.skillsSaveSuccess.set('');
+    this.loadSkillsMasterIfNeeded();
+
+    this.editingSkill.set(item);
+    this.skillsFormOpen.set(true);
+
+    this.skillsForm.patchValue({
+      id: item.skillId ?? null,
+      skillId: item.skillId ?? null,
+      experienceYears: item.experienceYears ?? 0,
+      lastUsed: item.lastUsed ?? '',
+    });
+  }
+
+  saveSkill(): void {
+    if (!this.currentProfileId()) return;
+
+    this.skillsSaveError.set('');
+    this.skillsSaveSuccess.set('');
+
+    if (!this.skillsForm || this.skillsForm.invalid) {
+      this.skillsSaveError.set('Please fill all required Skill fields.');
+      return;
+    }
+
+    const profileId = this.currentProfileId() as string;
+    const raw = this.skillsForm.value;
+
+    const payload = {
+      skillId: Number(raw.skillId),
+      experienceYears: Number(raw.experienceYears),
+      lastUsed: raw.lastUsed,
+    };
+
+    const editingSkillId = this.editingSkill()?.skillId
+      ? Number(this.editingSkill()?.skillId)
+      : null;
+
+    this.skillsSaveLoading.set(true);
+
+    const request$ = editingSkillId
+      ? this.profileService.updateSkill(profileId, editingSkillId, payload as any)
+      : this.profileService.createSkill(profileId, payload as any);
+
+    request$.subscribe({
+      next: () => {
+        this.skillsSaveLoading.set(false);
+        this.skillsSaveSuccess.set('Skill saved successfully.');
+        this.skillsFormOpen.set(false);
+        this.editingSkill.set(null);
+        this.loadProfileSections();
+      },
+      error: (err) => {
+        this.skillsSaveLoading.set(false);
+        this.skillsSaveError.set(err?.error?.message || 'Failed to save skill.');
+      },
+    });
+  }
+
+  deleteSkill(item: any): void {
+    if (!this.currentProfileId() || !item?.skillId) return;
+
+    const profileId = this.currentProfileId() as string;
+    const skillId = Number(item.skillId);
+
+    this.skillsSaveError.set('');
+    this.skillsSaveSuccess.set('');
+    this.skillsSaveLoading.set(true);
+
+    this.profileService.deleteSkill(profileId, skillId).subscribe({
+      next: () => {
+        this.skillsSaveLoading.set(false);
+        this.toastService.show('Skill deleted', 'success');
+        this.loadProfileSections();
+      },
+      error: (err) => {
+        this.skillsSaveLoading.set(false);
+        this.skillsSaveError.set(err?.error?.message || 'Failed to delete skill.');
+      },
+    });
+  }
+
+  editLanguage(item: ProfileLanguageResponse): void {
+    this.languageSaveError.set('');
+    this.languageSaveSuccess.set('');
+    this.loadLanguagesMasterIfNeeded();
+
+    this.editingLanguage.set(item ?? null);
+    this.languageFormOpen.set(true);
+
+    if (!item) return;
+
+    this.languageForm.patchValue({
+      id: item.langId,
+      languageId: item.langId,
+      level: item.level,
+    });
+  }
+
+  saveLanguage(): void {
+    if (!this.currentProfileId()) return;
+
+    this.languageSaveError.set('');
+    this.languageSaveSuccess.set('');
+
+    if (!this.languageForm || this.languageForm.invalid) {
+      this.languageSaveError.set('Please select language and level.');
+      return;
+    }
+
+    const profileId = this.currentProfileId() as string;
+    const raw = this.languageForm.value;
+
+    const payload: CreateProfileLanguageRequest = {
+      languageId: Number(raw.languageId),
+      level: raw.level as LanguageLevel,
+    };
+
+    const editingId = raw.id ? Number(raw.id) : null;
+
+    this.languageSaveLoading.set(true);
+
+    const request$ = editingId
+      ? this.profileService.updateLanguage(profileId, editingId, payload as unknown as UpdateProfileLanguageRequest)
+      : this.profileService.createLanguage(profileId, payload);
+
+    request$.subscribe({
+      next: () => {
+        this.languageSaveLoading.set(false);
+        this.languageSaveSuccess.set('Language saved successfully.');
+        this.languageFormOpen.set(false);
+        this.editingLanguage.set(null);
+        this.loadProfileSections();
+      },
+      error: (err) => {
+        this.languageSaveLoading.set(false);
+        this.languageSaveError.set(err?.error?.message || 'Failed to save language.');
+      },
+    });
+  }
+
+  deleteLanguage(item: ProfileLanguageResponse): void {
+    if (!this.currentProfileId() || !item?.langId) return;
+
+    const profileId = this.currentProfileId() as string;
+    const languageId = Number(item.langId);
+
+    this.languageSaveError.set('');
+    this.languageSaveSuccess.set('');
+    this.languageSaveLoading.set(true);
+
+    this.profileService.deleteLanguage(profileId, languageId).subscribe({
+      next: () => {
+        this.languageSaveLoading.set(false);
+        this.toastService.show('Language deleted', 'success');
+        this.loadProfileSections();
+      },
+      error: (err) => {
+        this.languageSaveLoading.set(false);
+        this.languageSaveError.set(err?.error?.message || 'Failed to delete language.');
+      },
+    });
+  }
+
+  openCertificateFormNew(): void {
+    if (!this.currentProfileId()) return;
+
+    this.certificateSaveError.set('');
+    this.certificateSaveSuccess.set('');
+    this.editingCertificate.set(null);
+    this.certificateFormOpen.set(true);
+    this.certificateForm.reset({ id: null, name: '', issueDate: '' });
+  }
+
+  editCertificate(item: any): void {
+    if (!item) return;
+
+    this.certificateSaveError.set('');
+    this.certificateSaveSuccess.set('');
+
+    this.editingCertificate.set(item ?? null);
+    this.certificateFormOpen.set(true);
+
+    this.certificateForm.patchValue({
+      id: item.profileID ?? item.id ?? null,
+      name: item.name ?? '',
+      issueDate: item.issueDate ? String(item.issueDate).slice(0, 10) : '',
+    });
+  }
+
+  saveCertificate(): void {
+    if (!this.currentProfileId()) return;
+
+    this.certificateSaveError.set('');
+    this.certificateSaveSuccess.set('');
+
+    if (!this.certificateForm || this.certificateForm.invalid) {
+      this.certificateSaveError.set('Please fill all required Certificate fields.');
+      return;
+    }
+
+    const profileId = this.currentProfileId() as string;
+    const raw = this.certificateForm.value;
+
+    const payload = {
+      name: raw.name,
+      issueDate: raw.issueDate ? new Date(raw.issueDate).toISOString() : new Date().toISOString(),
+    };
+
+    const editingIdRaw = this.editingCertificate()?.profileID ?? this.editingCertificate()?.id ?? raw.id;
+    const editingId = editingIdRaw ? Number(editingIdRaw) : null;
+
+    this.certificateSaveLoading.set(true);
+
+    const request$ = editingId
+      ? this.profileService.updateCertificate(profileId, editingId, payload as any)
+      : this.profileService.createCertificate(profileId, payload as any);
+
+    request$.subscribe({
+      next: () => {
+        this.certificateSaveLoading.set(false);
+        this.certificateSaveSuccess.set('Certificate saved successfully.');
+        this.certificateFormOpen.set(false);
+        this.editingCertificate.set(null);
+        this.loadProfileSections();
+      },
+      error: (err) => {
+        this.certificateSaveLoading.set(false);
+        this.certificateSaveError.set(err?.error?.message || 'Failed to save certificate.');
+      },
+    });
+  }
+
+  deleteCertificate(item: any): void {
+    if (!this.currentProfileId() || !item) return;
+
+    const profileId = this.currentProfileId() as string;
+    const certificateIdRaw = item.profileID ?? item.id;
+    const certificateId = certificateIdRaw ? Number(certificateIdRaw) : null;
+
+    if (!certificateId) return;
+
+    this.certificateSaveError.set('');
+    this.certificateSaveSuccess.set('');
+    this.certificateSaveLoading.set(true);
+
+    this.profileService.deleteCertificate(profileId, certificateId).subscribe({
+      next: () => {
+        this.certificateSaveLoading.set(false);
+        this.toastService.show('Certificate deleted', 'success');
+        this.loadProfileSections();
+      },
+      error: (err) => {
+        this.certificateSaveLoading.set(false);
+        this.certificateSaveError.set(err?.error?.message || 'Failed to delete certificate.');
+      },
+    });
+  }
+
+  deleteEducation(item: any): void {
+    if (!this.currentProfileId() || !item?.id) return;
+
+    const profileId = this.currentProfileId() as string;
+    const educationId = Number(item.id);
+
+    this.educationSaveError.set('');
+    this.educationSaveSuccess.set('');
+    this.educationSaveLoading.set(true);
+
+    this.profileService.deleteEducation(profileId, educationId).subscribe({
+      next: () => {
+        this.educationSaveLoading.set(false);
+        this.toastService.show('Education deleted', 'success');
+        this.loadProfileSections();
+      },
+      error: (err) => {
+        this.educationSaveLoading.set(false);
+        this.educationSaveError.set(err?.error?.message || 'Failed to delete Education.');
+      },
+    });
+  }
+
   saveEducation(): void {
     if (!this.currentProfileId()) return;
 
@@ -467,13 +875,8 @@ export class ProfileComponent implements OnInit, OnDestroy {
       degree: raw.degree,
       fieldOfStudy: raw.fieldOfStudy,
       isCompleted: !!raw.isCompleted,
-
       startDate: raw.startDate ? new Date(raw.startDate).toISOString() : new Date().toISOString(),
-
-      endDate: raw.isCompleted && raw.endDate
-      ? new Date(raw.endDate).toISOString()
-      : undefined,
-
+      endDate: raw.isCompleted && raw.endDate ? new Date(raw.endDate).toISOString() : undefined,
     };
 
     const editingId = raw.id as number | null;
@@ -497,10 +900,284 @@ export class ProfileComponent implements OnInit, OnDestroy {
     });
   }
 
+  private readonly loadProgrammingLanguagesMasterIfNeeded = (): void => {
+    if (this.masterProgrammingLanguages().length > 0) return;
+
+    this.masterDataService.getMasterProgrammingLanguagesList().subscribe({
+      next: (list) => {
+        this.masterProgrammingLanguages.set(
+          (list ?? []).map((l) => ({ id: l.id, name: l.name }))
+        );
+      },
+      error: (err) => console.error('Failed to load master programming languages:', err),
+    });
+  };
+
+  private readonly loadToolsMasterIfNeeded = (): void => {
+    if (this.masterTools().length > 0) return;
+
+    this.masterDataService.getMasterToolsList().subscribe({
+      next: (list) => {
+        this.masterTools.set((list ?? []).map((t) => ({ id: t.id, name: t.name })));
+      },
+      error: (err) => console.error('Failed to load master tools:', err),
+    });
+  };
+
+  onAddProgrammingLanguage(event: Event): void {
+    const selectEl = event.target as HTMLSelectElement;
+    const value = selectEl.value;
+    if (!value) return;
+
+    const id = Number(value);
+    if (Number.isNaN(id)) return;
+
+    if (!this.selectedProgrammingLanguages().includes(id)) {
+      this.selectedProgrammingLanguages.set([...this.selectedProgrammingLanguages(), id]);
+    }
+    selectEl.value = '';
+  }
+
+  onRemoveProgrammingLanguage(id: number): void {
+    this.selectedProgrammingLanguages.set(
+      this.selectedProgrammingLanguages().filter((x) => x !== id)
+    );
+  }
+
+  onAddTool(event: Event): void {
+    const selectEl = event.target as HTMLSelectElement;
+    const value = selectEl.value;
+    if (!value) return;
+
+    const id = Number(value);
+    if (Number.isNaN(id)) return;
+
+    if (!this.selectedTools().includes(id)) {
+      this.selectedTools.set([...this.selectedTools(), id]);
+    }
+    selectEl.value = '';
+  }
+
+  onRemoveTool(id: number): void {
+    this.selectedTools.set(this.selectedTools().filter((x) => x !== id));
+  }
+
+  openProjectFormNew(): void {
+    if (!this.currentProfileId()) return;
+
+    this.projectSaveError.set('');
+    this.projectSaveSuccess.set('');
+    this.editingProject.set(null);
+
+    // Load setup configurations BEFORE shifting the template context
+    this.loadProgrammingLanguagesMasterIfNeeded();
+    this.loadToolsMasterIfNeeded();
+
+    this.selectedProgrammingLanguages.set([]);
+    this.selectedTools.set([]);
+
+    // Wrap state emissions inside a macro task block to keep DOM checks sequential
+    setTimeout(() => {
+      this.projectForm.reset({
+        id: null,
+        name: '',
+        description: '',
+        startDate: '',
+        endDate: '',
+        isCompleted: false,
+        position: '',
+        teamSize: 0,
+        responsibilities: '',
+        programmingLanguageId: null,
+        toolId: null,
+      });
+      this.projectFormOpen.set(true);
+    });
+  }
+
+  editProject(item: any): void {
+    if (!item) return;
+
+    this.projectSaveError.set('');
+    this.projectSaveSuccess.set('');
+
+    this.loadProgrammingLanguagesMasterIfNeeded();
+    this.loadToolsMasterIfNeeded();
+
+    this.editingProject.set(item);
+
+    const existingLangIds: number[] =
+      item.programmingLanguages?.map((x: any) => Number(x.id ?? x.programmingLanguagesId ?? x.progLangId)) ??
+      item.programmingLanguageIds ?? [];
+
+    const existingToolIds: number[] =
+      item.tools?.map((x: any) => Number(x.id ?? x.toolsId ?? x.toolId)) ?? item.toolIds ?? [];
+
+    this.selectedProgrammingLanguages.set(existingLangIds.filter((v: number) => !Number.isNaN(v)));
+    this.selectedTools.set(existingToolIds.filter((v: number) => !Number.isNaN(v)));
+
+    setTimeout(() => {
+      this.projectForm.patchValue({
+        id: item.projectId ?? item.id ?? null,
+        name: item.name ?? '',
+        description: item.description ?? '',
+        startDate: item.startDate ? String(item.startDate).slice(0, 10) : '',
+        endDate: item.endDate ? String(item.endDate).slice(0, 10) : '',
+        isCompleted: item.isCompleted ?? false,
+        position: item.position ?? '',
+        teamSize: item.teamSize ?? 0,
+        responsibilities: item.responsibilities ?? '',
+        programmingLanguageId: null,
+        toolId: null,
+      });
+      this.projectFormOpen.set(true);
+    });
+  }
+
+  saveProject(): void {
+    if (!this.currentProfileId()) return;
+
+    this.projectSaveError.set('');
+    this.projectSaveSuccess.set('');
+
+    if (!this.projectForm || this.projectForm.invalid) {
+      this.projectSaveError.set('Please fill all required Project fields.');
+      return;
+    }
+
+    const profileId = this.currentProfileId() as string;
+    const raw = this.projectForm.value;
+
+    const editingProjectIdRaw = raw.id ?? this.editingProject()?.projectId ?? this.editingProject()?.id;
+    const editingProjectId = editingProjectIdRaw ? Number(editingProjectIdRaw) : null;
+
+    // Strict numerical sanitization: Reject 0, null, undefined, or NaN completely
+    const languageIds: number[] = this.selectedProgrammingLanguages()
+      .map((v: number) => Number(v))
+      .filter((v: number) => !Number.isNaN(v) && v > 0);
+
+    const toolIds: number[] = this.selectedTools()
+      .map((v: number) => Number(v))
+      .filter((v: number) => !Number.isNaN(v) && v > 0);
+
+    const projectPayload = {
+      name: raw.name,
+      description: raw.description,
+      isCompleted: !!raw.isCompleted,
+      startDate: raw.startDate ? new Date(raw.startDate).toISOString() : new Date().toISOString(),
+      endDate: raw.isCompleted && raw.endDate ? new Date(raw.endDate).toISOString() : undefined,
+      position: raw.position,
+      teamSize: Number(raw.teamSize),
+      responsibilities: raw.responsibilities,
+    };
+
+    this.projectSaveLoading.set(true);
+
+    const saveProject$ = editingProjectId
+      ? this.profileService.updateProject(profileId, editingProjectId, projectPayload as any)
+      : this.profileService.createProject(profileId, projectPayload as any);
+
+    saveProject$.pipe(
+      switchMap((resp: any) => {
+        const projectIdFromResp = editingProjectId ?? resp?.projectId ?? resp?.projectID ?? resp?.id;
+        const projectId = projectIdFromResp ? Number(projectIdFromResp) : null;
+        
+        if (!projectId) {
+          throw new Error('Project saved but failed to parse a valid ID from backend response.');
+        }
+
+        // Look up historical context records dynamically across alternative typing contexts
+        const existingProject: any | undefined = this.profileContextData()['project']?.find(
+          (p: any) => Number(p.projectId ?? p.id) === projectId
+        );
+
+        // Map language contexts with generic fallbacks
+        const existingLangIds: number[] = (existingProject?.programmingLanguages ?? existingProject?.languages ?? [])
+          .map((x: any) => Number(x.id ?? x.programmingLanguagesId ?? x.programmingLanguageId ?? x.progLangId))
+          .filter((v: number) => !Number.isNaN(v) && v > 0);
+
+        // Map tool contexts with generic fallbacks
+        const existingToolIds: number[] = (existingProject?.tools ?? [])
+          .map((x: any) => Number(x.id ?? x.toolsId ?? x.toolId))
+          .filter((v: number) => !Number.isNaN(v) && v > 0);
+
+        // Construct cleanup streams
+        const deleteLangObservables = existingLangIds.map((lid) =>
+          this.profileService.deleteProjectProgrammingLanguage(profileId, projectId, lid)
+        );
+        const deleteToolObservables = existingToolIds.map((tid) =>
+          this.profileService.deleteProjectTool(profileId, projectId, tid)
+        );
+
+        return forkJoin([
+          deleteLangObservables.length ? forkJoin(deleteLangObservables) : of([]),
+          deleteToolObservables.length ? forkJoin(deleteToolObservables) : of([])
+        ]).pipe(
+          switchMap(() => {
+            // Build Language Creation Requests
+            const createLangObservables = languageIds.map((lid) => {
+              const langBody = { programmingLanguagesId: lid };
+              console.log('Dispatching Lang Mapping JSON ->', langBody);
+              return this.profileService.createProjectProgrammingLanguage(profileId, projectId, langBody as any);
+            });
+
+            // Build Tool Creation Requests
+            const createToolObservables = toolIds.map((tid) => {
+              const toolBody = { toolsId: tid };
+              console.log('Dispatching Tool Mapping JSON ->', toolBody);
+              return this.profileService.createProjectTool(profileId, projectId, toolBody as any);
+            });
+
+            return forkJoin([
+              createLangObservables.length ? forkJoin(createLangObservables) : of([]),
+              createToolObservables.length ? forkJoin(createToolObservables) : of([])
+            ]);
+          })
+        );
+      })
+    ).subscribe({
+      next: () => {
+        this.projectSaveLoading.set(false);
+        this.projectSaveSuccess.set('Project and relations updated successfully!');
+        this.projectFormOpen.set(false);
+        this.editingProject.set(null);
+        this.loadProfileSections();
+      },
+      error: (err) => {
+        this.projectSaveLoading.set(false);
+        console.error('Cascade Save Exception:', err);
+        this.projectSaveError.set(err?.error?.message || err?.message || 'Failed to sync relationship fields.');
+      }
+    });
+  }
+
+  deleteProject(item: any): void {
+    if (!this.currentProfileId() || !item) return;
+
+    const profileId = this.currentProfileId() as string;
+    const projectIdRaw = item.projectId ?? item.id;
+    const projectId = projectIdRaw ? Number(projectIdRaw) : null;
+    if (!projectId) return;
+
+    this.projectSaveError.set('');
+    this.projectSaveSuccess.set('');
+    this.projectSaveLoading.set(true);
+
+    this.profileService.deleteProject(profileId, projectId).subscribe({
+      next: () => {
+        this.projectSaveLoading.set(false);
+        this.toastService.show('Project deleted', 'success');
+        this.loadProfileSections();
+      },
+      error: (err) => {
+        this.projectSaveLoading.set(false);
+        this.projectSaveError.set(err?.error?.message || 'Failed to delete project.');
+      },
+    });
+  }
+
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
   }
 }
-
-

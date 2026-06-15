@@ -23,6 +23,16 @@ import {
   CreateProjectRequest,
 } from '../../models/profile.model';
 
+// Project sub-resources
+interface CreateProjectProgrammingLanguagesRequest {
+  programmingLanguagesId: number;
+}
+
+interface CreateProjectToolsRequest {
+  toolsId: number;
+}
+
+
 @Injectable({
   providedIn: 'root',
 })
@@ -168,6 +178,71 @@ export class ProfileService {
       })
     );
   }
+
+  // ============ Project programming languages mappings ============
+  createProjectProgrammingLanguage(
+    profileId: string,
+    projectId: number,
+    request: CreateProjectProgrammingLanguagesRequest
+  ): Observable<any> {
+    return this.http
+      .post(`${this.apiUrl}/${profileId}/projects/${projectId}/programminglanguages`, request)
+      .pipe(
+        catchError((error) => {
+          console.error('Create project programming language mapping failed', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+  deleteProjectProgrammingLanguage(
+    profileId: string,
+    projectId: number,
+    programmingLanguagesId: number
+  ): Observable<void> {
+    return this.http
+      .delete<void>(
+        `${this.apiUrl}/${profileId}/projects/${projectId}/programminglanguages/${programmingLanguagesId}`
+      )
+      .pipe(
+        catchError((error) => {
+          console.error('Delete project programming language mapping failed', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+  // ============ Project tools mappings ============
+  createProjectTool(
+    profileId: string,
+    projectId: number,
+    request: CreateProjectToolsRequest
+  ): Observable<any> {
+    return this.http
+      .post(`${this.apiUrl}/${profileId}/projects/${projectId}/tools`, request)
+      .pipe(
+        catchError((error) => {
+          console.error('Create project tool mapping failed', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+  deleteProjectTool(
+    profileId: string,
+    projectId: number,
+    toolsId: number
+  ): Observable<void> {
+    return this.http
+      .delete<void>(`${this.apiUrl}/${profileId}/projects/${projectId}/tools/${toolsId}`)
+      .pipe(
+        catchError((error) => {
+          console.error('Delete project tool mapping failed', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
 
   // ============ Language CRUD ============
   createLanguage(profileId: string, request: CreateProfileLanguageRequest): Observable<any> {

@@ -191,7 +191,7 @@ export interface CreateProfileCertificateRequest {
   issueDate: string; // ISO date
 }
 
-export type LanguageLevel = 'Native' | 'Fluent' | 'Intermediate';
+export type LanguageLevel = 'INTERMEDIATE' | 'BEGINNER' | 'NATIVE' | 'ADVANCED';
 
 export interface CreateProfileLanguageRequest {
   languageId: number;

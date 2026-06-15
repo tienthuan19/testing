@@ -1,372 +1,573 @@
 <div class="toast-container">
-      <div
-        *ngFor="let toast of toastService.toasts()"
-        class="toast"
-        [class]="'toast-' + toast.type"
-      >
-        {{ toast.message }}
+  <div *ngFor="let toast of toastService.toasts()" class="toast" [class]="'toast-' + toast.type">
+    {{ toast.message }}
+  </div>
+</div>
+
+<section class="page">
+  <h1>Profile</h1>
+  <p>Manage your profile information and preferences.</p>
+
+  <div class="profile-section">
+    <h2>User Information</h2>
+    <div class="info-card" *ngIf="currentUser()">
+      <div class="info-row">
+        <span class="label">Username:</span>
+        <span class="value">{{ currentUser()?.username }}</span>
+      </div>
+      <div class="info-row">
+        <span class="label">Email:</span>
+        <span class="value">{{ currentUser()?.email }}</span>
+      </div>
+      <div class="info-row">
+        <span class="label">Role:</span>
+        <span class="value">
+          <span class="role-badge" [class]="'role-' + currentUser()?.role?.toLowerCase()">
+            {{ currentUser()?.role }}
+          </span>
+        </span>
       </div>
     </div>
+    <div *ngIf="!currentUser()" class="loading">
+      Loading user information...
+    </div>
+  </div>
 
-    <section class="page">
-      <h1>Profile</h1>
-      <p>Manage your profile information and preferences.</p>
+  <div class="profile-section">
+    <h2>Create New Profile</h2>
+    <button type="button" class="btn-primary" (click)="openCreateOptions()">
+      Create New Profile
+    </button>
 
-      <div class="profile-section">
-        <h2>User Information</h2>
-        <div class="info-card" *ngIf="currentUser()">
-          <div class="info-row">
-            <span class="label">Username:</span>
-            <span class="value">{{ currentUser()?.username }}</span>
+    <div class="action-card" *ngIf="createFlow() === 'options'">
+      <p>How would you like to create your profile?</p>
+      <div class="option-buttons">
+        <button type="button" class="btn-secondary" (click)="selectCreateBlank()">
+          Create blank
+        </button>
+        <button type="button" class="btn-secondary" (click)="selectCopyFromExisting()">
+          Copy from existed
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" *ngIf="createFlow() === 'blank' || createFlow() === 'copy'">
+    <div class="modal">
+      <h3>{{ createFlow() === 'blank' ? 'Create blank profile' : 'Copy from existing' }}</h3>
+      <form [formGroup]="profileNameForm" (ngSubmit)="saveProfileName()" class="form">
+        <div class="form-group">
+          <label>Profile Name</label>
+          <input
+            type="text"
+            formControlName="profileName"
+            placeholder="Enter profile name"
+            [class.invalid]="profileNameForm.get('profileName')?.invalid && profileNameError()"
+          />
+          <div class="error-message" *ngIf="profileNameError()">
+            {{ profileNameError() }}
           </div>
-          <div class="info-row">
-            <span class="label">Email:</span>
-            <span class="value">{{ currentUser()?.email }}</span>
+        </div>
+
+        <div class="hint" *ngIf="createFlow() === 'copy'">
+          Copy from existing is not available in this version.
+        </div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn-primary" [disabled]="isLoading()">
+            {{ isLoading() ? 'Saving...' : 'Save' }}
+          </button>
+          <button type="button" class="btn-secondary" (click)="cancelCreateProfile()">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" *ngIf="createFlow() === 'confirm'">
+    <div class="modal">
+      <p>{{ confirmationMessage() }}</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" [disabled]="isLoading()" (click)="confirmCreateProfile()">
+          Confirm
+        </button>
+        <button type="button" class="btn-secondary" (click)="cancelConfirm()">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="profile-section" *ngIf="createdProfile()">
+    <h2>Created Profile</h2>
+    <div class="info-card">
+      <div class="info-row" *ngIf="createdProfile()?.userProfile?.profilename">
+        <span class="label">Profile Name:</span>
+        <span class="value">{{ createdProfile()?.userProfile?.profilename }}</span>
+      </div>
+      <div class="info-row" *ngIf="createdProfile()?.userProfile?.createdAt">
+        <span class="label">Created At:</span>
+        <span class="value">{{ createdProfile()?.userProfile?.createdAt | date: 'short': 'UTC+7' }}</span>
+      </div>
+      <div class="info-row" *ngIf="createdProfile()?.userProfile?.updatedAt">
+        <span class="label">Updated At:</span>
+        <span class="value">{{ createdProfile()?.userProfile?.updatedAt | date: 'short': 'UTC+7' }}</span>
+      </div>
+      <p class="success-message">Profile successfully created!</p>
+    </div>
+  </div>
+
+  <div class="profile-section">
+    <h2>My Profiles</h2>
+    <button type="button" class="btn-primary" (click)="loadUserProfiles()">
+      Refresh Profiles
+    </button>
+    <div *ngIf="isLoadingProfiles()" class="loading">
+      Loading profiles...
+    </div>
+    <div *ngIf="!isLoadingProfiles() && userProfiles().length === 0" class="info-card">
+      <p class="message">No profiles created yet.</p>
+    </div>
+    <div *ngIf="!isLoadingProfiles() && userProfiles().length > 0" class="profiles-dropdown">
+      <label for="profileSelect" class="label">Select Profile:</label>
+      <select id="profileSelect" class="dropdown" [value]="currentProfileId()" (change)="onProfileChange($event)">
+        <option value="" disabled>Select a profile</option>
+        <option *ngFor="let profile of userProfiles()" [value]="profile.id">
+          {{ profile.profilename || profile.name }}
+        </option>
+      </select>
+    </div>
+  </div>
+
+  <div class="profile-section" *ngIf="currentProfileId()">
+    <h2>About</h2>
+    <div *ngIf="!profileContextLoading()['about'] && !aboutForm.value.firstname && !aboutForm.value.lastname && !aboutForm.value.title" class="loading">
+      Loading about information...
+    </div>
+
+    <div *ngIf="profileContextLoading()['about']" class="loading">
+      <div class="spinner"></div>
+      Loading about information...
+    </div>
+
+    <div *ngIf="!profileContextLoading()['about']" class="info-card">
+      <form [formGroup]="aboutForm" (ngSubmit)="saveAbout()" class="form">
+        <div class="form-group">
+          <label>First name</label>
+          <input type="text" formControlName="firstname" placeholder="Enter first name" />
+        </div>
+        <div class="form-group">
+          <label>Last name</label>
+          <input type="text" formControlName="lastname" placeholder="Enter last name" />
+        </div>
+        <div class="form-group">
+          <label>Title</label>
+          <input type="text" formControlName="title" placeholder="Enter title" />
+        </div>
+        <div class="form-group">
+          <label>Years of Experience</label>
+          <input type="number" formControlName="yearsOfExperience" min="0" placeholder="Enter years of experience" />
+        </div>
+        <div class="form-group">
+          <label>Characteristic description</label>
+          <textarea formControlName="characteristicDescription" rows="4" placeholder="Enter characteristic description"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Technical description</label>
+          <textarea formControlName="technicalDescription" rows="4" placeholder="Enter technical description"></textarea>
+        </div>
+        <div class="modal-actions" style="justify-content: flex-start;">
+          <button type="submit" class="btn-primary" [disabled]="isLoading()">
+            {{ isLoading() ? 'Saving...' : 'Save' }}
+          </button>
+        </div>
+      </form>
+      <div *ngIf="aboutSaveError()" class="error-message">{{ aboutSaveError() }}</div>
+      <div *ngIf="aboutSaveSuccess()" class="success-message">{{ aboutSaveSuccess() }}</div>
+    </div>
+  </div>
+
+  <div class="profile-section" *ngIf="currentProfileId()">
+    <h2>Education</h2>
+    <button type="button" class="btn-primary" (click)="educationFormOpen.set(true)">
+      + Add / Edit
+    </button>
+
+    <div *ngIf="profileContextLoading()['education']" class="loading">
+      <div class="spinner"></div>
+      Loading education...
+    </div>
+
+    <div *ngIf="!profileContextLoading()['education'] && (profileContextData()['education']?.length === 0)" class="info-card">
+      <p class="message">No data yet. Click "+ Add / Edit" to add.</p>
+    </div>
+
+    <div *ngIf="educationFormOpen()" class="action-card">
+      <form [formGroup]="educationForm" (ngSubmit)="saveEducation()" class="form">
+        <div class="form-group">
+          <label>School name</label>
+          <input type="text" formControlName="schoolname" placeholder="Enter school name" />
+        </div>
+        <div class="form-group">
+          <label>Degree</label>
+          <input type="text" formControlName="degree" placeholder="Enter degree" />
+        </div>
+        <div class="form-group">
+          <label>Field of study</label>
+          <input type="text" formControlName="fieldOfStudy" placeholder="Enter field of study" />
+        </div>
+        <div class="form-group">
+          <label>Start date</label>
+          <input type="date" formControlName="startDate" />
+        </div>
+        <div class="form-group">
+          <label>End date</label>
+          <input type="date" formControlName="endDate" />
+        </div>
+        <div class="form-group" style="display:flex;flex-direction:row;align-items:center;gap:0.75rem;">
+          <input type="checkbox" formControlName="isCompleted" style="width:18px;height:18px;" />
+          <label style="margin:0;">Completed</label>
+        </div>
+        <div class="modal-actions" style="justify-content:flex-start;">
+          <button type="submit" class="btn-primary" [disabled]="educationSaveLoading()">
+            {{ educationSaveLoading() ? 'Saving...' : 'Save' }}
+          </button>
+          <button type="button" class="btn-secondary" (click)="educationFormOpen.set(false)">
+            Cancel
+          </button>
+        </div>
+        <div *ngIf="educationSaveError()" class="error-message">{{ educationSaveError() }}</div>
+        <div *ngIf="educationSaveSuccess()" class="success-message">{{ educationSaveSuccess() }}</div>
+      </form>
+    </div>
+
+    <div *ngIf="!profileContextLoading()['education'] && profileContextData()['education']?.length > 0">
+      <div *ngFor="let item of profileContextData()['education']" class="info-card">
+        <div style="display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;">
+          <p style="margin:0;">
+            <strong>{{ item.schoolname }}</strong><br />
+            {{ item.degree }} - {{ item.fieldOfStudy }}<br />
+            {{ item.startDate }} - {{ item.endDate || 'Present' }}
+          </p>
+          <div class="option-buttons" style="gap:0.5rem;justify-content:flex-end;">
+            <button type="button" class="btn-secondary" (click)="editEducation(item)">
+              Edit
+            </button>
+            <button type="button" class="btn-secondary" (click)="deleteEducation(item)">
+              Delete
+            </button>
           </div>
-          <div class="info-row">
-            <span class="label">Role:</span>
-            <span class="value">
-              <span class="role-badge" [class]="'role-' + currentUser()?.role?.toLowerCase()">
-                {{ currentUser()?.role }}
-              </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="profile-section" *ngIf="currentProfileId()">
+    <h2>Language</h2>
+    <button type="button" class="btn-primary" (click)="openLanguageFormNew()">
+      + Add / Edit
+    </button>
+
+    <div *ngIf="profileContextLoading()['language']" class="loading">
+      <div class="spinner"></div>
+      Loading languages...
+    </div>
+
+    <div *ngIf="!profileContextLoading()['language'] && profileContextData()['language']?.length === 0" class="info-card">
+      <p class="message">No data yet. Click "+ Add / Edit" to add.</p>
+    </div>
+
+    <div *ngIf="languageFormOpen()" class="action-card">
+      <form [formGroup]="languageForm" (ngSubmit)="saveLanguage()" class="form">
+        <div class="form-group">
+          <label>Language</label>
+          <select class="dropdown" formControlName="languageId">
+            <option value="" disabled>Select language</option>
+            <option *ngFor="let lang of masterLanguages()" [value]="lang.id">
+              {{ lang.name }}
+            </option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Level</label>
+          <select class="dropdown" formControlName="level">
+            <option value="" disabled>Select level</option>
+            <option *ngFor="let lv of languageLevels" [value]="lv">
+              {{ lv }}
+            </option>
+          </select>
+        </div>
+        <div class="modal-actions" style="justify-content:flex-start;">
+          <button type="submit" class="btn-primary" [disabled]="languageSaveLoading()">
+            {{ languageSaveLoading() ? 'Saving...' : 'Save' }}
+          </button>
+          <button type="button" class="btn-secondary" (click)="languageFormOpen.set(false)">
+            Cancel
+          </button>
+        </div>
+        <div *ngIf="languageSaveError()" class="error-message">{{ languageSaveError() }}</div>
+        <div *ngIf="languageSaveSuccess()" class="success-message">{{ languageSaveSuccess() }}</div>
+      </form>
+    </div>
+
+    <div *ngIf="!profileContextLoading()['language'] && profileContextData()['language']?.length > 0">
+      <div *ngFor="let item of profileContextData()['language']" class="info-card">
+        <div style="display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;">
+          <p style="margin:0;">
+            <strong>{{ item.name }}</strong><br />
+            {{ item.level }}
+          </p>
+          <div class="option-buttons" style="gap:0.5rem;justify-content:flex-end;">
+            <button type="button" class="btn-secondary" (click)="editLanguage(item)">
+              Edit
+            </button>
+            <button type="button" class="btn-secondary" (click)="deleteLanguage(item)">
+              Delete
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="profile-section" *ngIf="currentProfileId()">
+    <h2>Certificate</h2>
+    <button type="button" class="btn-primary" (click)="openCertificateFormNew()">
+      + Add / Edit
+    </button>
+
+    <div *ngIf="profileContextLoading()['certificate']" class="loading">
+      <div class="spinner"></div>
+      Loading certificates...
+    </div>
+
+    <div *ngIf="!profileContextLoading()['certificate'] && profileContextData()['certificate']?.length === 0" class="info-card">
+      <p class="message">No data yet. Click "+ Add / Edit" to add.</p>
+    </div>
+
+    <div *ngIf="certificateFormOpen()" class="action-card">
+      <form [formGroup]="certificateForm" (ngSubmit)="saveCertificate()" class="form">
+        <div class="form-group">
+          <label>Certificate name</label>
+          <input type="text" formControlName="name" placeholder="Enter certificate name" />
+        </div>
+        <div class="form-group">
+          <label>Date obtained</label>
+          <input type="date" formControlName="issueDate" />
+        </div>
+        <div class="modal-actions" style="justify-content:flex-start;">
+          <button type="submit" class="btn-primary" [disabled]="certificateSaveLoading()">
+            {{ certificateSaveLoading() ? 'Saving...' : 'Save' }}
+          </button>
+          <button type="button" class="btn-secondary" (click)="certificateFormOpen.set(false)">
+            Cancel
+          </button>
+        </div>
+        <div *ngIf="certificateSaveError()" class="error-message">{{ certificateSaveError() }}</div>
+        <div *ngIf="certificateSaveSuccess()" class="success-message">{{ certificateSaveSuccess() }}</div>
+      </form>
+    </div>
+
+    <div *ngIf="!profileContextLoading()['certificate'] && profileContextData()['certificate']?.length > 0">
+      <div *ngFor="let item of profileContextData()['certificate']" class="info-card">
+        <div style="display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;">
+          <p style="margin:0;">
+            <strong>{{ item.name }}</strong><br />
+            {{ item.issueDate }}
+          </p>
+          <div class="option-buttons" style="gap:0.5rem;justify-content:flex-end;">
+            <button type="button" class="btn-secondary" (click)="editCertificate(item)">
+              Edit
+            </button>
+            <button type="button" class="btn-secondary" (click)="deleteCertificate(item)">
+              Delete
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="profile-section" *ngIf="currentProfileId()">
+    <h2>Project</h2>
+    <button type="button" class="btn-primary" (click)="openProjectFormNew()">
+      + Add / Edit
+    </button>
+
+    <div *ngIf="profileContextLoading()['project']" class="loading">
+      <div class="spinner"></div>
+      Loading projects...
+    </div>
+
+    <div *ngIf="!profileContextLoading()['project'] && profileContextData()['project']?.length === 0" class="info-card">
+      <p class="message">No data yet. Click "+ Add / Edit" to add.</p>
+    </div>
+
+    <div *ngIf="projectFormOpen() && projectForm" class="action-card">
+      <form [formGroup]="projectForm" (ngSubmit)="saveProject()" class="form">
+        <div class="form-group">
+          <label>Project name</label>
+          <input type="text" formControlName="name" placeholder="Enter project name" />
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea formControlName="description" rows="4" placeholder="Enter project description"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Start date</label>
+          <input type="date" formControlName="startDate" />
+        </div>
+        <div class="form-group">
+          <label>End date</label>
+          <input type="date" formControlName="endDate" />
+        </div>
+        <div class="form-group" style="display:flex;flex-direction:row;align-items:center;gap:0.75rem;">
+          <input type="checkbox" formControlName="isCompleted" style="width:18px;height:18px;" />
+          <label style="margin:0;">Completed</label>
+        </div>
+        <div class="form-group">
+          <label>Position</label>
+          <input type="text" formControlName="position" placeholder="Enter position" />
+        </div>
+        <div class="form-group">
+          <label>Team size</label>
+          <input type="number" formControlName="teamSize" min="0" placeholder="Enter team size" />
+        </div>
+        <div class="form-group">
+          <label>Responsibilities</label>
+          <textarea formControlName="responsibilities" rows="3" placeholder="Enter responsibilities"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Programming languages</label>
+          <select class="dropdown" (change)="onAddProgrammingLanguage($event)">
+            <option value="" disabled selected>Select programming language</option>
+            <option *ngFor="let lang of masterProgrammingLanguages()" [value]="lang.id">
+              {{ lang.name }}
+            </option>
+          </select>
+          <div class="tags" *ngIf="selectedProgrammingLanguages().length > 0">
+            <span *ngFor="let pid of selectedProgrammingLanguages()" class="tag">
+              {{ masterProgrammingLanguages().find(x => x.id === pid)?.name }}
+              <button type="button" class="tag-x" (click)="onRemoveProgrammingLanguage(pid)">×</button>
             </span>
           </div>
         </div>
-        <div *ngIf="!currentUser()" class="loading">
-          Loading user information...
-        </div>
-      </div>
-
-      <div class="profile-section">
-        <h2>Create New Profile</h2>
-        <button type="button" class="btn-primary" (click)="openCreateOptions()">
-          Create New Profile
-        </button>
-
-        <div class="action-card" *ngIf="createFlow() === 'options'">
-          <p>How would you like to create your profile?</p>
-          <div class="option-buttons">
-            <button type="button" class="btn-secondary" (click)="selectCreateBlank()">
-              Create blank
-            </button>
-            <button type="button" class="btn-secondary" (click)="selectCopyFromExisting()">
-              Copy from existed
-            </button>
+        <div class="form-group">
+          <label>Tools</label>
+          <select class="dropdown" (change)="onAddTool($event)">
+            <option value="" disabled selected>Select tool</option>
+            <option *ngFor="let t of masterTools()" [value]="t.id">
+              {{ t.name }}
+            </option>
+          </select>
+          <div class="tags" *ngIf="selectedTools().length > 0">
+            <span *ngFor="let tid of selectedTools()" class="tag">
+              {{ masterTools().find(x => x.id === tid)?.name }}
+              <button type="button" class="tag-x" (click)="onRemoveTool(tid)">×</button>
+            </span>
           </div>
         </div>
-      </div>
-
-      <div class="modal-backdrop" *ngIf="createFlow() === 'blank' || createFlow() === 'copy'">
-        <div class="modal">
-          <h3>{{ createFlow() === 'blank' ? 'Create blank profile' : 'Copy from existing' }}</h3>
-          <form [formGroup]="profileNameForm" (ngSubmit)="saveProfileName()" class="form">
-            <div class="form-group">
-              <label>Profile Name</label>
-              <input
-                type="text"
-                formControlName="profileName"
-                placeholder="Enter profile name"
-                [class.invalid]="profileNameForm.get('profileName')?.invalid && profileNameError()"
-              />
-              <div class="error-message" *ngIf="profileNameError()">
-                {{ profileNameError() }}
-              </div>
-            </div>
-
-            <div class="hint" *ngIf="createFlow() === 'copy'">
-              Copy from existing is not available in this version.
-            </div>
-
-            <div class="modal-actions">
-              <button type="submit" class="btn-primary" [disabled]="isLoading()">
-                {{ isLoading() ? 'Saving...' : 'Save' }}
-              </button>
-              <button type="button" class="btn-secondary" (click)="cancelCreateProfile()">
-                Cancel
-              </button>
-            </div>
-          </form>
+        <div class="modal-actions" style="justify-content:flex-start;">
+          <button type="submit" class="btn-primary" [disabled]="projectSaveLoading()">
+            {{ projectSaveLoading() ? 'Saving...' : 'Save' }}
+          </button>
+          <button type="button" class="btn-secondary" (click)="projectFormOpen.set(false)">
+            Cancel
+          </button>
         </div>
-      </div>
+        <div *ngIf="projectSaveError()" class="error-message">{{ projectSaveError() }}</div>
+        <div *ngIf="projectSaveSuccess()" class="success-message">{{ projectSaveSuccess() }}</div>
+      </form>
+    </div>
 
-      <div class="modal-backdrop" *ngIf="createFlow() === 'confirm'">
-        <div class="modal">
-          <p>{{ confirmationMessage() }}</p>
-          <div class="modal-actions">
-            <button type="button" class="btn-primary" [disabled]="isLoading()" (click)="confirmCreateProfile()">
-              Confirm
+    <div *ngIf="!profileContextLoading()['project'] && profileContextData()['project']?.length > 0">
+      <div *ngFor="let item of profileContextData()['project']" class="info-card">
+        <div style="display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;">
+          <p style="margin:0;">
+            <strong>{{ item.name }}</strong><br />
+            {{ item.description }}<br />
+            {{ item.startDate }} - {{ item.endDate || 'Present' }}<br />
+            Position: {{ item.position }}<br />
+            Team size: {{ item.teamSize }}
+          </p>
+          <div class="option-buttons" style="gap:0.5rem;justify-content:flex-end;">
+            <button type="button" class="btn-secondary" (click)="editProject(item)">
+              Edit
             </button>
-            <button type="button" class="btn-secondary" (click)="cancelConfirm()">
-              Cancel
+            <button type="button" class="btn-secondary" (click)="deleteProject(item)">
+              Delete
             </button>
           </div>
         </div>
       </div>
+    </div>
+  </div>
 
-      <div class="profile-section" *ngIf="createdProfile()">
-        <h2>Created Profile</h2>
-        <div class="info-card">
-          <div class="info-row" *ngIf="createdProfile()?.userProfile?.profilename">
-            <span class="label">Profile Name:</span>
-            <span class="value">{{ createdProfile()?.userProfile?.profilename }}</span>
-          </div>
-          <div class="info-row" *ngIf="createdProfile()?.userProfile?.createdAt">
-            <span class="label">Created At:</span>
-            <span class="value">{{ createdProfile()?.userProfile?.createdAt | date: 'short': 'UTC+7' }}</span>
-          </div>
-          <div class="info-row" *ngIf="createdProfile()?.userProfile?.updatedAt">
-            <span class="label">Updated At:</span>
-            <span class="value">{{ createdProfile()?.userProfile?.updatedAt | date: 'short': 'UTC+7' }}</span>
-          </div>
-           <p class="success-message">Profile successfully created!</p>
+  <div class="profile-section" *ngIf="currentProfileId()">
+    <h2>Skills</h2>
+    <button type="button" class="btn-primary" (click)="openSkillFormNew()">
+      + Add / Edit
+    </button>
+
+    <div *ngIf="profileContextLoading()['skills']" class="loading">
+      <div class="spinner"></div>
+      Loading skills...
+    </div>
+
+    <div *ngIf="!profileContextLoading()['skills'] && profileContextData()['skills']?.length === 0" class="info-card">
+      <p class="message">No data yet. Click "+ Add / Edit" to add.</p>
+    </div>
+
+    <div *ngIf="skillsFormOpen()" class="action-card">
+      <form [formGroup]="skillsForm" (ngSubmit)="saveSkill()" class="form">
+        <div class="form-group">
+          <label>Skill</label>
+          <select class="dropdown" formControlName="skillId">
+            <option value="" disabled>Select skill</option>
+            <option *ngFor="let s of masterSkills()" [value]="s.id">
+              {{ s.name }}
+            </option>
+          </select>
         </div>
-      </div>
-
-      <div class="profile-section">
-        <h2>My Profiles</h2>
-        <button type="button" class="btn-primary" (click)="loadUserProfiles()">
-          Refresh Profiles
-        </button>
-        <div *ngIf="isLoadingProfiles()" class="loading">
-          Loading profiles...
+        <div class="form-group">
+          <label>Experience years</label>
+          <input type="number" formControlName="experienceYears" min="0" placeholder="Enter years" />
         </div>
-        <div *ngIf="!isLoadingProfiles() && userProfiles().length === 0" class="info-card">
-          <p class="message">No profiles created yet.</p>
+        <div class="form-group">
+          <label>Last used</label>
+          <input type="text" formControlName="lastUsed" placeholder="Enter last used" />
         </div>
-        <div *ngIf="!isLoadingProfiles() && userProfiles().length > 0" class="profiles-dropdown">
-            <label for="profileSelect" class="label">Select Profile:</label>
-
-            <select
-              id="profileSelect"
-              class="dropdown"
-              [value]="currentProfileId()"
-              (change)="onProfileChange($event)"
-            >
-              <option value="" disabled>Select a profile</option>
-              <option
-                *ngFor="let profile of userProfiles()"
-                [value]="profile.id"
-              >
-                {{ profile.profilename || profile.name }}
-              </option>
-            </select>
-          </div>
+        <div class="modal-actions" style="justify-content:flex-start;">
+          <button type="submit" class="btn-primary" [disabled]="skillsSaveLoading()">
+            {{ skillsSaveLoading() ? 'Saving...' : 'Save' }}
+          </button>
+          <button type="button" class="btn-secondary" (click)="skillsFormOpen.set(false)">
+            Cancel
+          </button>
         </div>
+        <div *ngIf="skillsSaveError()" class="error-message">{{ skillsSaveError() }}</div>
+        <div *ngIf="skillsSaveSuccess()" class="success-message">{{ skillsSaveSuccess() }}</div>
+      </form>
+    </div>
 
-
-      <div class="profile-section" *ngIf="currentProfileId()">
-        <h2>About</h2>
-        <div *ngIf="!profileContextLoading()['about'] && !aboutForm.value.firstname && !aboutForm.value.lastname && !aboutForm.value.title" class="loading">
-          Loading about information...
-        </div>
-
-
-        <div *ngIf="profileContextLoading()['about']" class="loading">
-          <div class="spinner"></div>
-          Loading about information...
-        </div>
-
-        <div *ngIf="!profileContextLoading()['about']" class="info-card">
-          <form [formGroup]="aboutForm" (ngSubmit)="saveAbout()" class="form">
-
-
-
-
-            <div class="form-group">
-              <label>First name</label>
-              <input type="text" formControlName="firstname" placeholder="Enter first name" />
-            </div>
-
-            <div class="form-group">
-              <label>Last name</label>
-              <input type="text" formControlName="lastname" placeholder="Enter last name" />
-            </div>
-
-            <div class="form-group">
-              <label>Title</label>
-              <input type="text" formControlName="title" placeholder="Enter title" />
-            </div>
-
-            <div class="form-group">
-              <label>Years of Experience</label>
-              <input type="number" formControlName="yearsOfExperience" min="0" placeholder="Enter years of experience" />
-            </div>
-
-            <div class="form-group">
-              <label>Characteristic description</label>
-              <textarea formControlName="characteristicDescription" rows="4" placeholder="Enter characteristic description"></textarea>
-            </div>
-
-            <div class="form-group">
-              <label>Technical description</label>
-              <textarea formControlName="technicalDescription" rows="4" placeholder="Enter technical description"></textarea>
-            </div>
-
-            <div class="modal-actions" style="justify-content: flex-start;">
-              <button type="submit" class="btn-primary" [disabled]="isLoading()">
-                {{ isLoading() ? 'Saving...' : 'Save' }}
-              </button>
-            </div>
-          </form>
-
-          <div *ngIf="aboutSaveError()" class="error-message">{{ aboutSaveError() }}</div>
-          <div *ngIf="aboutSaveSuccess()" class="success-message">{{ aboutSaveSuccess() }}</div>
-        </div>
-      </div>
-
-
-      <div class="profile-section" *ngIf="currentProfileId()">
-        <h2>Education</h2>
-
-        <button type="button" class="btn-primary" (click)="educationFormOpen.set(true)">
-          + Add / Edit
-        </button>
-
-        <div *ngIf="profileContextLoading()['education']" class="loading">
-          <div class="spinner"></div>
-          Loading education...
-        </div>
-
-        <div *ngIf="!profileContextLoading()['education'] && (profileContextData()['education']?.length === 0)" class="info-card">
-          <p class="message">No data yet. Click "+ Add / Edit" to add.</p>
-        </div>
-
-        <div *ngIf="educationFormOpen()" class="action-card">
-          <form [formGroup]="educationForm" (ngSubmit)="saveEducation()" class="form">
-            <div class="form-group">
-              <label>School name</label>
-              <input type="text" formControlName="schoolname" placeholder="Enter school name" />
-            </div>
-
-            <div class="form-group">
-              <label>Degree</label>
-              <input type="text" formControlName="degree" placeholder="Enter degree" />
-            </div>
-
-            <div class="form-group">
-              <label>Field of study</label>
-              <input type="text" formControlName="fieldOfStudy" placeholder="Enter field of study" />
-            </div>
-
-            <div class="form-group">
-              <label>Start date</label>
-              <input type="date" formControlName="startDate" />
-            </div>
-
-            <div class="form-group">
-              <label>End date</label>
-              <input type="date" formControlName="endDate" />
-            </div>
-
-            <div class="form-group" style="display:flex;flex-direction:row;align-items:center;gap:0.75rem;">
-              <input type="checkbox" formControlName="isCompleted" style="width:18px;height:18px;" />
-              <label style="margin:0;">Completed</label>
-            </div>
-
-            <div class="modal-actions" style="justify-content:flex-start;">
-              <button type="submit" class="btn-primary" [disabled]="educationSaveLoading()">
-                {{ educationSaveLoading() ? 'Saving...' : 'Save' }}
-              </button>
-              <button type="button" class="btn-secondary" (click)="educationFormOpen.set(false)">
-                Cancel
-              </button>
-            </div>
-
-            <div *ngIf="educationSaveError()" class="error-message">{{ educationSaveError() }}</div>
-            <div *ngIf="educationSaveSuccess()" class="success-message">{{ educationSaveSuccess() }}</div>
-          </form>
-        </div>
-
-        <div *ngIf="!profileContextLoading()['education'] && profileContextData()['education']?.length > 0">
-          <div *ngFor="let item of profileContextData()['education']" class="info-card">
-            <div style="display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;">
-              <p style="margin:0;">
-                <strong>{{ item.schoolname }}</strong><br />
-                {{ item.degree }} - {{ item.fieldOfStudy }}<br />
-                {{ item.startDate }} - {{ item.endDate || 'Present' }}
-              </p>
-              <button type="button" class="btn-secondary" (click)="editEducation(item)">
-                Edit
-              </button>
-            </div>
+    <div *ngIf="!profileContextLoading()['skills'] && profileContextData()['skills']?.length > 0">
+      <div *ngFor="let item of profileContextData()['skills']" class="info-card">
+        <div style="display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;">
+          <p style="margin:0;">
+            <strong>{{ item.skillName }}</strong><br />
+            {{ item.experienceYears }} year(s) - {{ item.lastUsed }}
+          </p>
+          <div class="option-buttons" style="gap:0.5rem;justify-content:flex-end;">
+            <button type="button" class="btn-secondary" (click)="editSkill(item)">
+              Edit
+            </button>
+            <button type="button" class="btn-secondary" (click)="deleteSkill(item)">
+              Delete
+            </button>
           </div>
         </div>
       </div>
-
-
-      <div class="profile-section" *ngIf="currentProfileId()">
-        <h2>Language</h2>
-        <div *ngIf="profileContextLoading()['language']" class="loading">
-          <div class="spinner"></div>
-          Loading languages...
-        </div>
-        <div
-          *ngIf="!profileContextLoading()['language'] && profileContextData()['language']?.length === 0"
-          class="info-card"
-        >
-          <p class="message">No data yet. Click "+" to add.</p>
-        </div>
-        <div *ngIf="!profileContextLoading()['language'] && profileContextData()['language']?.length > 0">
-          <div *ngFor="let item of profileContextData()['language']" class="info-card">
-            <p>{{ item }}</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="profile-section" *ngIf="currentProfileId()">
-        <h2>Certificate</h2>
-        <div *ngIf="profileContextLoading()['certificate']" class="loading">
-          <div class="spinner"></div>
-          Loading certificates...
-        </div>
-        <div
-          *ngIf="!profileContextLoading()['certificate'] && profileContextData()['certificate']?.length === 0"
-          class="info-card"
-        >
-          <p class="message">No data yet. Click "+" to add.</p>
-        </div>
-        <div *ngIf="!profileContextLoading()['certificate'] && profileContextData()['certificate']?.length > 0">
-          <div *ngFor="let item of profileContextData()['certificate']" class="info-card">
-            <p>{{ item }}</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="profile-section" *ngIf="currentProfileId()">
-        <h2>Project</h2>
-        <div *ngIf="profileContextLoading()['project']" class="loading">
-          <div class="spinner"></div>
-          Loading projects...
-        </div>
-        <div
-          *ngIf="!profileContextLoading()['project'] && profileContextData()['project']?.length === 0"
-          class="info-card"
-        >
-          <p class="message">No data yet. Click "+" to add.</p>
-        </div>
-        <div *ngIf="!profileContextLoading()['project'] && profileContextData()['project']?.length > 0">
-          <div *ngFor="let item of profileContextData()['project']" class="info-card">
-            <p>{{ item }}</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="profile-section" *ngIf="currentProfileId()">
-        <h2>Skills</h2>
-        <div *ngIf="profileContextLoading()['skills']" class="loading">
-          <div class="spinner"></div>
-          Loading skills...
-        </div>
-        <div
-          *ngIf="!profileContextLoading()['skills'] && profileContextData()['skills']?.length === 0"
-          class="info-card"
-        >
-          <p class="message">No data yet. Click "+" to add.</p>
-        </div>
-        <div *ngIf="!profileContextLoading()['skills'] && profileContextData()['skills']?.length > 0">
-          <div *ngFor="let item of profileContextData()['skills']" class="info-card">
-            <p>{{ item }}</p>
-          </div>
-        </div>
-      </div>
-    </section>
+    </div>
+  </div>
+</section>

@@ -12,6 +12,10 @@ export interface MasterSkill extends BaseMasterData {}
 
 export interface MasterLanguage extends BaseMasterData {}
 
+export interface MasterProgrammingLanguage extends BaseMasterData {}
+
+export interface MasterTool extends BaseMasterData {}
+
 
 
 export interface CreateMasterRequest {

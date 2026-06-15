@@ -20,11 +20,35 @@
             [disabled]="isLoading()">
             Languages
           </button>
+
+          <button
+            class="tab"
+            type="button"
+            [class.active]="activeTab() === 'programming-languages'"
+            (click)="setTab('programming-languages')"
+            [disabled]="isLoading()">
+            Programming Languages
+          </button>
+
+          <button
+            class="tab"
+            type="button"
+            [class.active]="activeTab() === 'tools'"
+            (click)="setTab('tools')"
+            [disabled]="isLoading()">
+            Tools
+          </button>
         </div>
 
         <div class="section-actions">
           <button class="btn-primary" (click)="toggleAddForm()" [disabled]="isLoading()">
-            {{ showAddForm() ? 'Cancel' : '+ Add ' + (activeTab() === 'skills' ? 'Skill' : 'Language') }}
+            {{ showAddForm() ? 'Cancel' : '+ Add ' + (activeTab() === 'skills'
+              ? 'Skill'
+              : activeTab() === 'languages'
+                ? 'Language'
+                : activeTab() === 'programming-languages'
+                  ? 'Programming Language'
+                  : 'Tool') }}
           </button>
           <button class="btn-secondary" (click)="refreshMasterData()" [disabled]="isLoading()">
             Refresh
@@ -34,7 +58,15 @@
 
       <!-- Add Master Data Form -->
       <div class="form-section" *ngIf="showAddForm()">
-        <h2>Add New {{ activeTab() === 'skills' ? 'Skill' : 'Language' }}</h2>
+        <h2>Add New
+          {{ activeTab() === 'skills'
+            ? 'Skill'
+            : activeTab() === 'languages'
+              ? 'Language'
+              : activeTab() === 'programming-languages'
+                ? 'Programming Language'
+                : 'Tool' }}
+        </h2>
         <form [formGroup]="masterDataForm" (ngSubmit)="onAddMasterData()" class="form">
 
 
@@ -60,7 +92,15 @@
       <!-- Edit Master Data Modal -->
       <div class="modal-backdrop" *ngIf="showEditForm()">
         <div class="modal">
-          <div class="modal-title">Update {{ activeTab() === 'skills' ? 'Skill' : 'Language' }}</div>
+          <div class="modal-title">Update
+            {{ activeTab() === 'skills'
+              ? 'Skill'
+              : activeTab() === 'languages'
+                ? 'Language'
+                : activeTab() === 'programming-languages'
+                  ? 'Programming Language'
+                  : 'Tool' }}
+          </div>
           <div class="modal-body">
             <form [formGroup]="masterDataForm" (ngSubmit)="onUpdateMasterData()" class="form">
               <div class="form-group">
@@ -101,7 +141,14 @@
         <div class="modal">
           <div class="modal-title">Confirm delete</div>
           <div class="modal-body">
-            Are you sure you want to delete this {{ activeTab() === 'skills' ? 'skill' : 'language' }}?
+            Are you sure you want to delete this
+            {{ activeTab() === 'skills'
+              ? 'skill'
+              : activeTab() === 'languages'
+                ? 'language'
+                : activeTab() === 'programming-languages'
+                  ? 'programming language'
+                  : 'tool' }}?
           </div>
           <div class="modal-actions">
             <button class="btn-secondary" type="button" (click)="deleteConfirmBoxOpen.set(false)">Cancel</button>
@@ -151,7 +198,19 @@
         </table>
 
         <div class="empty-state" *ngIf="!isLoading() && activeList().length === 0">
-          <p>No {{ activeTab() === 'skills' ? 'skills' : 'languages' }} found. Add one to get started.</p>
+          <p>
+            No
+            {{
+              activeTab() === 'skills'
+                ? 'skills'
+                : activeTab() === 'languages'
+                  ? 'languages'
+                  : activeTab() === 'programming-languages'
+                    ? 'programming languages'
+                    : 'tools'
+            }}
+            found. Add one to get started.
+          </p>
         </div>
       </div>
     </section>

@@ -4,10 +4,10 @@ import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } 
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { MasterDataService } from '../../core/services/master-data.service';
-import { BaseMasterData, CreateMasterRequest, MasterLanguage, MasterSkill, UpdateMasterRequest } from '../../models/master-data.model';
+import { BaseMasterData, CreateMasterRequest, MasterLanguage, MasterProgrammingLanguage, MasterSkill, MasterTool, UpdateMasterRequest } from '../../models/master-data.model';
 
 
-type MasterTab = 'skills' | 'languages';
+type MasterTab = 'skills' | 'languages' | 'programming-languages' | 'tools';
 
 @Component({
   selector: 'app-master-data',
@@ -19,6 +19,9 @@ type MasterTab = 'skills' | 'languages';
 export class MasterDataComponent implements OnInit, OnDestroy {
   masterSkillsList = signal<MasterSkill[]>([]);
   masterLanguagesList = signal<MasterLanguage[]>([]);
+  masterProgrammingLanguagesList = signal<MasterProgrammingLanguage[]>([]);
+  masterToolsList = signal<MasterTool[]>([]);
+
 
   activeTab = signal<MasterTab>('skills');
 
@@ -49,10 +52,14 @@ export class MasterDataComponent implements OnInit, OnDestroy {
   }
 
   activeList(): BaseMasterData[] {
-    return this.activeTab() === 'skills'
-      ? this.masterSkillsList()
-      : this.masterLanguagesList();
+    const tab = this.activeTab();
+
+    if (tab === 'skills') return this.masterSkillsList();
+    if (tab === 'languages') return this.masterLanguagesList();
+    if (tab === 'programming-languages') return this.masterProgrammingLanguagesList();
+    return this.masterToolsList();
   }
+
 
   setTab(tab: MasterTab): void {
     if (this.activeTab() === tab) return;
@@ -70,12 +77,14 @@ export class MasterDataComponent implements OnInit, OnDestroy {
   }
 
   private loadActiveTabData(): void {
-    if (this.activeTab() === 'skills') {
-      this.loadMasterSkills();
-    } else {
-      this.loadMasterLanguages();
-    }
+    const tab = this.activeTab();
+
+    if (tab === 'skills') return this.loadMasterSkills();
+    if (tab === 'languages') return this.loadMasterLanguages();
+    if (tab === 'programming-languages') return this.loadMasterProgrammingLanguages();
+    return this.loadMasterTools();
   }
+
 
   private loadMasterSkills(): void {
     this.isLoading.set(true);
@@ -117,6 +126,47 @@ export class MasterDataComponent implements OnInit, OnDestroy {
       });
   }
 
+  private loadMasterProgrammingLanguages(): void {
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+
+    this.masterDataService
+      .getMasterProgrammingLanguagesList()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: MasterProgrammingLanguage[]) => {
+          this.isLoading.set(false);
+          this.masterProgrammingLanguagesList.set(response);
+        },
+        error: (error: any) => {
+          this.isLoading.set(false);
+          console.error('Failed to load programming languages:', error);
+          this.errorMessage.set(error?.error?.message || 'Failed to load programming languages');
+        }
+      });
+  }
+
+  private loadMasterTools(): void {
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+
+    this.masterDataService
+      .getMasterToolsList()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: MasterTool[]) => {
+          this.isLoading.set(false);
+          this.masterToolsList.set(response);
+        },
+        error: (error: any) => {
+          this.isLoading.set(false);
+          console.error('Failed to load tools:', error);
+          this.errorMessage.set(error?.error?.message || 'Failed to load tools');
+        }
+      });
+  }
+
+
   toggleAddForm(): void {
     this.showAddForm.update((value) => !value);
     if (!this.showAddForm()) {
@@ -141,7 +191,12 @@ export class MasterDataComponent implements OnInit, OnDestroy {
     const create$ =
       this.activeTab() === 'skills'
         ? this.masterDataService.createMasterSkills(request)
-        : this.masterDataService.createMasterLanguages(request);
+        : this.activeTab() === 'languages'
+          ? this.masterDataService.createMasterLanguages(request)
+          : this.activeTab() === 'programming-languages'
+            ? this.masterDataService.createMasterProgrammingLanguages(request)
+            : this.masterDataService.createMasterTools(request);
+
 
     create$
       .pipe(takeUntil(this.destroy$))
@@ -219,7 +274,12 @@ export class MasterDataComponent implements OnInit, OnDestroy {
     const update$ =
       this.activeTab() === 'skills'
         ? this.masterDataService.updateMasterSkills(id, request)
-        : this.masterDataService.updateMasterLanguages(id, request);
+        : this.activeTab() === 'languages'
+          ? this.masterDataService.updateMasterLanguages(id, request)
+          : this.activeTab() === 'programming-languages'
+            ? this.masterDataService.updateMasterProgrammingLanguages(id, request)
+            : this.masterDataService.updateMasterTools(id, request);
+
 
     update$
       .pipe(takeUntil(this.destroy$))
@@ -256,7 +316,12 @@ export class MasterDataComponent implements OnInit, OnDestroy {
     const delete$ =
       this.activeTab() === 'skills'
         ? this.masterDataService.deleteMasterSkill(id)
-        : this.masterDataService.deleteMasterLanguage(id);
+        : this.activeTab() === 'languages'
+          ? this.masterDataService.deleteMasterLanguage(id)
+          : this.activeTab() === 'programming-languages'
+            ? this.masterDataService.deleteMasterProgrammingLanguage(id)
+            : this.masterDataService.deleteMasterTool(id);
+
 
     delete$
       .pipe(takeUntil(this.destroy$))
