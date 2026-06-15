@@ -1,8 +1,8 @@
 CREATE TABLE master_seniorities (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(50) NOT NULL UNIQUE,
-    fromExperience INT,
-    toExperience INT,
+    from_experience INT,
+    to_experience INT,
     created_by varchar(100),
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
