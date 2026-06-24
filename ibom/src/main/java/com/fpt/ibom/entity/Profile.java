@@ -230,6 +230,4 @@ public class Profile {
         this.certificates = certificates;
     }
 
-
-    
 }

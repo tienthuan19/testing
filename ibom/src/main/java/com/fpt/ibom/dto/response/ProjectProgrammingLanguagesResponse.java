@@ -11,5 +11,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ProjectProgrammingLanguagesResponse {
     private Long id;
+    private Long programmingLanguagesId;
     private String name;
 }

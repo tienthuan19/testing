@@ -6,20 +6,53 @@ import java.util.List;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.ResourceAccessException;
 
-import com.fpt.ibom.dto.request.*;
-import com.fpt.ibom.dto.response.*;
+import com.fpt.ibom.dto.request.CreateMasterFileFormatRequest;
+import com.fpt.ibom.dto.request.CreateMasterLanguageRequest;
+import com.fpt.ibom.dto.request.CreateMasterProgrammingLanguagesRequest;
+import com.fpt.ibom.dto.request.CreateMasterSenioritiesRequest;
+import com.fpt.ibom.dto.request.CreateMasterSkillsRequest;
+import com.fpt.ibom.dto.request.CreateMasterToolsRequest;
+import com.fpt.ibom.dto.request.UpdateMasterFileFormatsRequest;
+import com.fpt.ibom.dto.request.UpdateMasterLanguageRequest;
+import com.fpt.ibom.dto.request.UpdateMasterProgrammingLanguagesRequest;
+import com.fpt.ibom.dto.request.UpdateMasterSenioritiesRequest;
+import com.fpt.ibom.dto.request.UpdateMasterSkillsRequest;
+import com.fpt.ibom.dto.request.UpdateMasterToolsRequest;
+import com.fpt.ibom.dto.response.CreateMasterFileFormatResponse;
+import com.fpt.ibom.dto.response.CreateMasterLanguageResponse;
+import com.fpt.ibom.dto.response.CreateMasterProgrammingLanguagesResponse;
+import com.fpt.ibom.dto.response.CreateMasterSenioritiesResponse;
+import com.fpt.ibom.dto.response.CreateMasterSkillsResponse;
+import com.fpt.ibom.dto.response.CreateMasterToolsResponse;
+import com.fpt.ibom.dto.response.GetMasterFileFormatsResponse;
+import com.fpt.ibom.dto.response.GetMasterLanguageResponse;
+import com.fpt.ibom.dto.response.GetMasterProgrammingLanguagesResponse;
+import com.fpt.ibom.dto.response.GetMasterSenioritiesResponse;
+import com.fpt.ibom.dto.response.GetMasterSkillsResponse;
+import com.fpt.ibom.dto.response.GetMasterToolsResponse;
+import com.fpt.ibom.dto.response.UpdateMasterFileFormatsResponse;
+import com.fpt.ibom.dto.response.UpdateMasterLanguageResponse;
+import com.fpt.ibom.dto.response.UpdateMasterProgrammingLanguagesResponse;
+import com.fpt.ibom.dto.response.UpdateMasterSenioritiesResponse;
+import com.fpt.ibom.dto.response.UpdateMasterSkillsResponse;
+import com.fpt.ibom.dto.response.UpdateMasterToolsResponse;
+import com.fpt.ibom.entity.master.FileFormats;
+import com.fpt.ibom.entity.master.MasterLanguage;
+import com.fpt.ibom.entity.master.MasterSkills;
+import com.fpt.ibom.entity.master.ProgrammingLanguages;
+import com.fpt.ibom.entity.master.Seniorities;
+import com.fpt.ibom.entity.master.Tools;
+import com.fpt.ibom.exception.BadRequestException;
+import com.fpt.ibom.exception.ConflictException;
+import com.fpt.ibom.exception.ResourceNotFoundException;
+import com.fpt.ibom.repository.MasterFileFormatsRepository;
 import com.fpt.ibom.repository.MasterLanguageRepository;
 import com.fpt.ibom.repository.MasterProgrammingLanguagesRepository;
 import com.fpt.ibom.repository.MasterSenioritiesRepository;
 import com.fpt.ibom.repository.MasterSkillsRepository;
 import com.fpt.ibom.repository.MasterToolsRepository;
-import com.fpt.ibom.repository.*;
 import com.fpt.ibom.service.interfaces.MasterDataService;
-import com.fpt.ibom.entity.master.*;
-import com.fpt.ibom.exception.*;
-import com.fpt.ibom.repository.MasterFileFormatsRepository;
 
 import jakarta.transaction.Transactional;
 @Service
@@ -148,41 +181,42 @@ public class MasterDataServiceImpl implements MasterDataService {
                 )
                 .toList();
     }
+    
     @Override
-    public  UpdateMasterSkillsResponse updateMasterSkills(Long id, UpdateMasterSkillsRequest request) {
+    public UpdateMasterSkillsResponse updateMasterSkills(Long id, UpdateMasterSkillsRequest request) {
 
-    MasterSkills skill = masterSkillsRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Skill not found"));
+        MasterSkills skill = masterSkillsRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Skill not found"));
 
-    skill.setName(request.getName().trim());
+        skill.setName(request.getName().trim());
 
-    MasterSkills updated = masterSkillsRepository.save(skill);
+        MasterSkills updated = masterSkillsRepository.save(skill);
 
-    return UpdateMasterSkillsResponse.builder()
-            .id(updated.getId())
-            .name(updated.getName())
-            .createdBy(updated.getCreatedBy())
-            .createdAt(updated.getCreatedAt())
-            .updatedAt(LocalDateTime.now())
-            .build();
-
+        return UpdateMasterSkillsResponse.builder()
+                .id(updated.getId())
+                .name(updated.getName())
+                .createdBy(updated.getCreatedBy())
+                .createdAt(updated.getCreatedAt())
+                .updatedAt(LocalDateTime.now())
+                .build();
     }
+
     @Override
     public UpdateMasterLanguageResponse updateMasterLanguages(Long id, UpdateMasterLanguageRequest request){
         
-    MasterLanguage language = masterLanguageRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Language not found"));
+        MasterLanguage language = masterLanguageRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Language not found"));
 
-    language.setName(request.getName().trim());
+        language.setName(request.getName().trim());
 
-    MasterLanguage updated = masterLanguageRepository.save(language);
+        MasterLanguage updated = masterLanguageRepository.save(language);
 
-    return UpdateMasterLanguageResponse.builder()
-            .id(updated.getId())
-            .name(updated.getName())
-            .createdBy(updated.getCreatedBy())
-            .createdAt(updated.getCreatedAt())
-            .build();
+        return UpdateMasterLanguageResponse.builder()
+                .id(updated.getId())
+                .name(updated.getName())
+                .createdBy(updated.getCreatedBy())
+                .createdAt(updated.getCreatedAt())
+                .build();
     }
 
     @Override

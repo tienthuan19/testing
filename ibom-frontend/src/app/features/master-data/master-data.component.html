@@ -38,23 +38,69 @@
             [disabled]="isLoading()">
             Tools
           </button>
+
+          <button
+            class="tab"
+            type="button"
+            [class.active]="activeTab() === 'seniorities'"
+            (click)="setTab('seniorities')"
+            [disabled]="isLoading()">
+            Seniorities
+          </button>
+
+          <button
+            class="tab"
+            type="button"
+            [class.active]="activeTab() === 'file-formats'"
+            (click)="setTab('file-formats')"
+            [disabled]="isLoading()">
+            File Formats
+          </button>
+
         </div>
 
-        <div class="section-actions">
+      <div class="section-actions">
+
           <button class="btn-primary" (click)="toggleAddForm()" [disabled]="isLoading()">
-            {{ showAddForm() ? 'Cancel' : '+ Add ' + (activeTab() === 'skills'
-              ? 'Skill'
-              : activeTab() === 'languages'
-                ? 'Language'
-                : activeTab() === 'programming-languages'
-                  ? 'Programming Language'
-                  : 'Tool') }}
-          </button>
-          <button class="btn-secondary" (click)="refreshMasterData()" [disabled]="isLoading()">
-            Refresh
+            {{ showAddForm() ? 'Cancel' : '+ Add ' + (
+              activeTab() === 'skills'
+                ? 'Skill'
+                : activeTab() === 'languages'
+                  ? 'Language'
+                  : activeTab() === 'programming-languages'
+                    ? 'Programming Language'
+                    : activeTab() === 'tools'
+                      ? 'Tool'
+                      : activeTab() === 'seniorities'
+                        ? 'Seniority'
+                        : 'File Format'
+            ) }}
+
           </button>
         </div>
       </div>
+
+      <div class="search-bar">
+        <div class="search-input-wrap">
+          <input
+
+          #searchInput
+          type="text"
+          class="search-input"
+          placeholder="Search by name..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="onSearchChange($event)"
+          (keydown.enter)="onSearchEnter(); $event.preventDefault()"
+          autocomplete="off"
+
+          />
+          <button class="search-clear" type="button" (click)="onSearchEnter()">Search</button>
+          <button class="search-clear" type="button" (click)="clearSearch()" [disabled]="!searchQuery() || isLoading()">
+            Clear
+          </button>
+        </div>
+      </div>
+
 
       <!-- Add Master Data Form -->
       <div class="form-section" *ngIf="showAddForm()">
@@ -65,8 +111,13 @@
               ? 'Language'
               : activeTab() === 'programming-languages'
                 ? 'Programming Language'
-                : 'Tool' }}
+                : activeTab() === 'tools'
+                  ? 'Tool'
+                  : activeTab() === 'seniorities'
+                    ? 'Seniority'
+                    : 'File Format' }}
         </h2>
+
         <form [formGroup]="masterDataForm" (ngSubmit)="onAddMasterData()" class="form">
 
 
@@ -79,6 +130,24 @@
               Name is required (min 2 chars)
             </div>
           </div>
+
+          <!-- Seniorities fields -->
+          <div class="form-group" *ngIf="activeTab() === 'seniorities'">
+            <label>From Experience</label>
+            <input type="number" formControlName="fromExperience" />
+          </div>
+
+          <div class="form-group" *ngIf="activeTab() === 'seniorities'">
+            <label>To Experience</label>
+            <input type="number" formControlName="toExperience" />
+          </div>
+
+          <!-- File Formats fields -->
+          <div class="form-group" *ngIf="activeTab() === 'file-formats'">
+            <label>Name Format</label>
+            <input type="text" formControlName="nameFormat" placeholder="Enter name format" />
+          </div>
+
 
           <div class="error-message" *ngIf="errorMessage()">{{ errorMessage() }}</div>
           <div class="success-message" *ngIf="successMessage()">{{ successMessage() }}</div>
@@ -113,6 +182,22 @@
                 </div>
               </div>
 
+              <!-- Seniorities fields -->
+              <div class="form-group" *ngIf="activeTab() === 'seniorities'">
+                <label>From Experience</label>
+                <input type="number" formControlName="fromExperience" />
+              </div>
+
+              <div class="form-group" *ngIf="activeTab() === 'seniorities'">
+                <label>To Experience</label>
+                <input type="number" formControlName="toExperience" />
+              </div>
+
+              <!-- File Formats fields -->
+              <div class="form-group" *ngIf="activeTab() === 'file-formats'">
+                <label>Name Format</label>
+                <input type="text" formControlName="nameFormat" placeholder="Enter name format" />
+              </div>
               <div class="error-message" *ngIf="errorMessage()">{{ errorMessage() }}</div>
               <div class="success-message" *ngIf="successMessage()">{{ successMessage() }}</div>
 
@@ -148,7 +233,12 @@
                 ? 'language'
                 : activeTab() === 'programming-languages'
                   ? 'programming language'
-                  : 'tool' }}?
+                  : activeTab() === 'tools'
+                    ? 'tool'
+                    : activeTab() === 'seniorities'
+                      ? 'seniority'
+                      : 'file format' }}?
+
           </div>
           <div class="modal-actions">
             <button class="btn-secondary" type="button" (click)="deleteConfirmBoxOpen.set(false)">Cancel</button>

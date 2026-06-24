@@ -9,11 +9,13 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebConfig implements WebMvcConfigurer {
 
     @Override
-    public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/**")
-                .allowedOrigins("http://localhost:4200", "http://localhost:8080")
-                .allowedMethods("*")
-                .allowedHeaders("*")
-                .allowCredentials(true);
+    public void addCorsMappings(CorsRegistry registry) { 
+        registry.addMapping("/api/**")
+                    .allowedOrigins("http://localhost:4200")  // ✅ EXACT match
+                    .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+                    .allowedHeaders("*")
+                    .exposedHeaders("Content-Disposition")   // ✅ critical
+                    .allowCredentials(true);
+
     }
 }

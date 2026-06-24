@@ -10,5 +10,6 @@ import com.fpt.ibom.entity.Education;
 
 @Repository
 public interface EducationRepository extends JpaRepository<Education, Long> {
+    Optional<Education> findByProfileId(UUID profileId);
     Optional<Education> findByProfileIdAndId(UUID profileId, Long id);
 }

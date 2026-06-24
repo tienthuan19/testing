@@ -329,8 +329,13 @@ export class ProfileService {
   copyProfile(_sourceProfileId: string, _request: CopyProfileRequest): Observable<CopyProfileResponse> {
     return of({});
   }
-  deleteProfile(_id: string): Observable<any> {
-    return of(null);
+  deleteProfile(profileId: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${profileId}`).pipe(
+      catchError((error) => {
+        console.error('Delete profile failed', error);
+        return throwError(() => error);
+      })
+    );
   }
 }
 

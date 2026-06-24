@@ -39,16 +39,10 @@ export class ForgotPasswordComponent {
     this.showConfirmPassword.update((value) => !value);
   }
 
-  isEmailValid(): boolean {
-    return /^[A-Za-z0-9._%+-]+@(fpt\.com|fsoft\.com)$/.test(this.email.trim());
-  }
 
   emailError(): string {
     if (!this.email.trim()) {
       return 'Email is required';
-    }
-    if (!this.isEmailValid()) {
-      return 'Email must be a valid @fpt.com or @fsoft.com address';
     }
     return '';
   }

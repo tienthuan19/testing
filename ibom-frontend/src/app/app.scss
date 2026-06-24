@@ -1,8 +1,8 @@
 :host {
   display: block;
   min-height: 100vh;
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--ibom-bg);
+  color: var(--ibom-text);
   font-family: Inter, system-ui, sans-serif;
 }
 
@@ -13,14 +13,16 @@
 }
 
 .page-body {
-  background: #ffffff;
+  background: var(--ibom-surface);
   border-radius: 1rem;
   box-shadow: 0 20px 60px rgba(15, 23, 42, 0.08);
   min-height: calc(100vh - 96px);
   padding: 2rem;
+  border: 1px solid var(--ibom-border);
 }
 
 h1,
 h2 {
   margin: 0;
 }
+

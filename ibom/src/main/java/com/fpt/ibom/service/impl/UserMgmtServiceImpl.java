@@ -1,22 +1,21 @@
 package com.fpt.ibom.service.impl;
 
-import java.util.Optional;
+import java.util.Collections;
+import java.util.List;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
-import lombok.RequiredArgsConstructor;
+import com.fpt.ibom.dto.response.usermgnt.ChangeAccountStatusResponse;
+import com.fpt.ibom.dto.response.usermgnt.UserAccountListResponce;
+import com.fpt.ibom.entity.User;
 import com.fpt.ibom.exception.BadRequestException;
 import com.fpt.ibom.repository.UserMgmtRepository;
 import com.fpt.ibom.security.CustomUserDetails;
 import com.fpt.ibom.service.interfaces.UserMgmtService;
-import com.fpt.ibom.dto.response.usermgnt.ChangeAccountStatusResponse;
-import com.fpt.ibom.dto.response.usermgnt.UserAccountListResponce;
-import com.fpt.ibom.entity.User;
 
-import java.util.Collections;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor

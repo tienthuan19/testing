@@ -11,5 +11,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ProjectToolsResponse {
     private Long id;
+    private Long ToolsId;
     private String name;
 }

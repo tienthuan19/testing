@@ -4,12 +4,16 @@
       }
 
       .user-info {
-        padding: 1rem;
+        padding: 0.5rem 1rem;
         border-radius: 0.75rem;
-        background: #eff6ff;
-        border: 1px solid #bfdbfe;
-        display: grid;
-        gap: 0.75rem;
+        background: rgba(37, 99, 235, 0.08);
+        border: 1px solid var(--ibom-border);
+
+        display: inline-flex;
+        flex-direction: column;
+        gap: 0.5rem;
+
+        width: fit-content;
       }
 
       .info-item {
@@ -21,11 +25,11 @@
       .label {
         font-weight: 600;
         min-width: 80px;
-        color: #1e40af;
+        color: var(--ibom-muted);
       }
 
       .value {
-        color: #1e3a8a;
+        color: var(--ibom-text);
       }
 
       .role-badge {
@@ -61,32 +65,32 @@
       .card {
         padding: 1.5rem;
         border-radius: 1rem;
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
+        background: var(--ibom-surface);
+        border: 1px solid var(--ibom-border);
         cursor: pointer;
         transition: all 0.3s ease;
       }
 
       .card:hover {
-        background: #f1f5f9;
-        border-color: #cbd5e1;
+        background: rgba(148, 163, 184, 0.12);
+        border-color: rgba(148, 163, 184, 0.45);
         transform: translateY(-2px);
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        box-shadow: var(--ibom-shadow-sm);
       }
 
       .card h2 {
         margin-bottom: 0.75rem;
-        color: #1e293b;
+        color: var(--ibom-text);
       }
 
       .card p {
         margin: 0;
-        color: #64748b;
+        color: var(--ibom-muted);
         font-size: 0.95rem;
       }
 
       .card-action {
         margin-top: 1rem;
-        color: #2563eb;
+        color: var(--ibom-primary);
         font-weight: 600;
       }

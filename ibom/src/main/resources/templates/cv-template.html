@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #000;
+        }
+
+        h1, h2 {
+            margin-bottom: 5px;
+        }
+
+        .section {
+            margin-top: 15px;
+        }
+
+        .header {
+            border-bottom: 2px solid #000;
+            margin-bottom: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 5px;
+            border: 1px solid #ccc;
+        }
+
+        .no-border td {
+            border: none;
+        }
+
+        .title {
+            font-size: 18px;
+            font-weight: bold;
+        
+        .project-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        
+        .project-vertical-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+        }
+
+        .project-vertical-table td {
+            border: 1px solid #000;
+            padding: 6px;
+            vertical-align: top;
+        }
+
+        .project-vertical-table .label {
+            width: 180px;
+            background-color: #f5f5f5;
+        }
+
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div class="header">
+    <h1 th:text="${profile.response.firstname + ' ' + profile.response.lastname}"></h1>
+    <div class="title" th:text="${profile.response.title}"></div>
+    <div>
+        Experience: <span th:text="${profile.response.yearsOfExperience}"></span> years
+    </div>
+</div>
+
+<!-- CHARACTER -->
+<div class="section">
+    <h2>Summary</h2>
+    <p th:text="${profile.response.characteristicDescription}"></p>
+    <p th:text="${profile.response.technicalDescription}"></p>
+</div>
+
+<!-- SKILLS -->
+<div class="section">
+    <h2>Skills</h2>
+    <table>
+        <tr style="background-color: #eaeaea;">
+            <th>Name</th>
+            <th>Experience (years)</th>
+            <th>Last Used</th>
+        </tr>
+        <tr th:each="s : ${profile.response.skills}">
+            <td th:text="${s.skillName}"></td>
+            <td th:text="${s.experienceYears}"></td>
+            <td th:text="${s.lastUsed}"></td>
+        </tr>
+    </table>
+</div>
+
+<!-- LANGUAGES -->
+<div class="section">
+    <h2>Languages</h2>
+    <table>
+        <tr style="background-color: #eaeaea;">
+            <th>Name</th>
+            <th>Level</th>
+        </tr>
+        <tr th:each="l : ${profile.response.languages}">
+            <td th:text="${l.name}"></td>
+            <td th:text="${l.level}"></td>
+        </tr>
+    </table>
+</div>
+
+<!-- EDUCATION -->
+<div class="section">
+    <h2>Education</h2>
+    <table>
+        <tr style="background-color: #eaeaea;">
+            <th>School</th>
+            <th>Degree</th>
+            <th>Field</th>
+            <th>Duration</th>
+            <th>Status</th>
+        </tr>
+        <tr th:each="e : ${profile.response.educations}">
+            <td th:text="${e.schoolname}"></td>
+            <td th:text="${e.degree}"></td>
+            <td th:text="${e.fieldOfStudy}"></td>
+            <td>
+                <span th:text="${#temporals.format(e.startDate, 'dd/MM/yyyy')}"></span>
+                -
+                <span th:text="${#temporals.format(e.endDate, 'dd/MM/yyyy')}"></span>
+            </td>
+            <td th:text="${e.completed ? 'Completed' : 'In Progress'}"></td>
+        </tr>
+    </table>
+</div>
+
+<!-- CERTIFICATES -->
+<div class="section">
+    <h2>Certificates</h2>
+    <table>
+        <tr style="background-color: #eaeaea;">
+            <th>Name</th>
+            <th>Issue Date</th>
+        </tr>
+        <tr th:each="c : ${profile.response.certificates}">
+            <td th:text="${c.name}"></td>
+            <td th:text="${#temporals.format(c.issueDate, 'dd/MM/yyyy')}"></td>
+        </tr>
+    </table>
+</div>
+
+<!-- PROJECTS -->
+<div class="section">
+    <h2>Projects</h2>
+
+    <div th:each="p : ${profile.response.projects}" style="margin-bottom: 20px;">
+
+        <table class="project-vertical-table">
+
+    
+            <tr>
+                <td colspan="2" style="background-color: #eaeaea;">
+                    <strong th:text="${p.name}"></strong>
+                </td>
+            </tr>
+
+            <tr>
+                <td class="label"><strong>Team Size</strong></td>
+                <td th:text="${p.teamSize}"></td>
+            </tr>
+
+            <tr>
+                <td class="label"><strong>Duration</strong></td>
+                <td>
+                    <span th:text="${#temporals.format(p.startDate, 'dd/MM/yyyy')}"></span>
+                    -
+                    <span th:text="${#temporals.format(p.endDate, 'dd/MM/yyyy')}"></span>
+                </td>
+            </tr>
+
+            <tr>
+                <td class="label"><strong>Status</strong></td>
+                <td th:text="${p.isCompleted ? 'Completed' : 'Ongoing'}"></td>
+            </tr>
+
+            <tr>
+                <td class="label"><strong>Position</strong></td>
+                <td th:text="${p.position}"></td>
+            </tr>
+
+            <tr>
+                <td class="label"><strong>Responsibilities</strong></td>
+                <td th:text="${p.responsibilities}"></td>
+            </tr>
+
+            <tr>
+                <td class="label"><strong>Description</strong></td>
+                <td th:text="${p.description}"></td>
+            </tr>
+
+            <!-- ✅ Tech Stack merged -->
+            <tr>
+                <td class="label"><strong>Tech Stack</strong></td>
+                <td>
+                    <!-- Languages -->
+                    <span th:each="lang, iter : ${p.programmingLanguages}">
+                        <span th:text="${lang.name}"></span>
+                        <span th:if="${!iter.last}">, </span>
+                    </span>
+
+                    <!-- comma separator -->
+                    <span th:if="${p.programmingLanguages.size() > 0 and p.tools.size() > 0}">
+                        , 
+                    </span>
+
+                    <!-- Tools -->
+                    <span th:each="t, iter : ${p.tools}">
+                        <span th:text="${t.name}"></span>
+                        <span th:if="${!iter.last}">, </span>
+                    </span>
+                </td>
+            </tr>
+
+        </table>
+
+    </div>
+</div>
+
+</body>
+</html>

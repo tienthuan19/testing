@@ -17,9 +17,6 @@ import lombok.NoArgsConstructor;
 public class RegisterRequest {
     @Email(message = "Invalid email format")
     @NotBlank(message = "Email is required")
-    @Pattern(
-        regexp = "^[A-Za-z0-9._%+-]+@(fpt\\.com|fsoft\\.com)$",
-        message = "Email must be @fpt.com or @fsoft.com")
     private String email;
 
     @NotBlank(message = "Username is required")

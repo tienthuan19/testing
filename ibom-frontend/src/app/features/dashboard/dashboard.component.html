@@ -1,6 +1,7 @@
 <section class="page">
-      <h1>Home</h1>
-      <p>Welcome to IBOM, {{ username() }}!</p>
+      <h1>iBOM <br>Internal Business Operations Management</h1>
+      <div>A web-based CV/Profile Management System used by FPT Software to standardize employee CVs in FPT corporate format.</div>
+      <p> Welcome <b>{{ username() }}</b> !</p>
 
       <div *ngIf="currentUser()" class="user-info">
         <div class="info-item">
@@ -21,7 +22,7 @@
           <p>Review your active members and team stats.</p>
           <p class="card-action">View →</p>
         </div>
-        <div class="card" routerLink="/master-data">
+        <div *ngIf="isAdminOrManager" class="card" routerLink="/master-data">
           <h2>Master Data</h2>
           <p>Inspect master lists and reference data.</p>
           <p class="card-action">View →</p>

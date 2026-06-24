@@ -43,6 +43,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
 
+  get isAdminOrManager(): boolean {
+    return this.authService.isAdminOrManager();
+  }
+
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();

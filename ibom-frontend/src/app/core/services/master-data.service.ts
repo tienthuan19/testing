@@ -9,11 +9,14 @@ import {
   MasterLanguage,
   MasterTool,
   MasterProgrammingLanguage,
+  MasterSeniorities,
+  MasterFileFormat,
   CreateMasterRequest,
   UpdateMasterRequest,
   MasterListResponse,
   MasterResponse
 } from '../../models/master-data.model';
+
 
 @Injectable({
   providedIn: 'root',
@@ -22,6 +25,7 @@ export class MasterDataService {
   private readonly apiUrl = `${environment.apiUrl}/master`;
 
   constructor(private readonly http: HttpClient) {}
+
 
   getMasterSkillsList(): Observable<MasterSkill[]> {
     return this.http.get<MasterSkill[]>(`${this.apiUrl}/skills`).pipe(
@@ -32,6 +36,18 @@ export class MasterDataService {
     );
   }
 
+  searchMasterSkills(search?: string): Observable<MasterSkill[]> {
+    return this.http
+      .get<MasterSkill[]>(`${this.apiUrl}/skills`, { params: { search: search ?? '' } })
+      .pipe(
+        catchError((error) => {
+          console.error('Search master skills failed', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+
   getMasterLanguageList(): Observable<MasterLanguage[]> {
     return this.http.get<MasterLanguage[]>(`${this.apiUrl}/languages`).pipe(
       catchError((error) => {
@@ -40,6 +56,18 @@ export class MasterDataService {
       })
     );
   }
+
+  searchMasterLanguages(search?: string): Observable<MasterLanguage[]> {
+    return this.http
+      .get<MasterLanguage[]>(`${this.apiUrl}/languages`, { params: { search: search ?? '' } })
+      .pipe(
+        catchError((error) => {
+          console.error('Search master languages failed', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
 
   getMasterToolsList(): Observable<MasterTool[]> {
     return this.http.get<MasterTool[]>(`${this.apiUrl}/tools`).pipe(
@@ -50,14 +78,41 @@ export class MasterDataService {
     );
   }
 
+  searchMasterTools(search?: string): Observable<MasterTool[]> {
+    return this.http
+      .get<MasterTool[]>(`${this.apiUrl}/tools`, { params: { search: search ?? '' } })
+      .pipe(
+        catchError((error) => {
+          console.error('Search master tools failed', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+
   getMasterProgrammingLanguagesList(): Observable<MasterProgrammingLanguage[]> {
     return this.http.get<MasterProgrammingLanguage[]>(`${this.apiUrl}/programming-languages`).pipe(
+
       catchError((error) => {
         console.error('Get master programming languages failed', error);
         return throwError(() => error);
       })
     );
   }
+
+  searchMasterProgrammingLanguages(search?: string): Observable<MasterProgrammingLanguage[]> {
+    return this.http
+      .get<MasterProgrammingLanguage[]>(`${this.apiUrl}/programming-languages`, {
+        params: { search: search ?? '' },
+      })
+      .pipe(
+        catchError((error) => {
+          console.error('Search master programming languages failed', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
 
   getSkillById(id: number): Observable<MasterResponse<MasterSkill>> {
     return this.http
@@ -197,6 +252,102 @@ export class MasterDataService {
     );
   }
 
+  getMasterSenioritiesList(): Observable<MasterSeniorities[]> {
+    return this.http
+      .get<MasterSeniorities[]>(`${this.apiUrl}/seniorities`)
+      .pipe(
+        catchError((error) => {
+          console.error('Get master seniorities failed', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+  searchMasterSeniorities(search?: string): Observable<MasterSeniorities[]> {
+    return this.http
+      .get<MasterSeniorities[]>(`${this.apiUrl}/seniorities`, { params: { search: search ?? '' } })
+      .pipe(
+        catchError((error) => {
+          console.error('Search master seniorities failed', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+
+  getMasterFileFormatsList(): Observable<MasterFileFormat[]> {
+    return this.http
+      .get<MasterFileFormat[]>(`${this.apiUrl}/file-formats`)
+      .pipe(
+        catchError((error) => {
+          console.error('Get master file formats failed', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+  searchMasterFileFormats(search?: string): Observable<MasterFileFormat[]> {
+    return this.http
+      .get<MasterFileFormat[]>(`${this.apiUrl}/file-formats`, { params: { search: search ?? '' } })
+      .pipe(
+        catchError((error) => {
+          console.error('Search master file formats failed', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+
+  createMasterSeniorities(request: CreateMasterRequest & { fromExperience: number; toExperience?: number | null }): Observable<MasterResponse<MasterSeniorities>> {
+    return this.http
+      .post<MasterResponse<MasterSeniorities>>(`${this.apiUrl}/seniorities`, request)
+      .pipe(
+        catchError((error) => {
+          console.error('Create master seniorities failed', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+  createMasterFileFormats(request: CreateMasterRequest & { nameFormat: string }): Observable<MasterResponse<MasterFileFormat>> {
+    return this.http
+      .post<MasterResponse<MasterFileFormat>>(`${this.apiUrl}/file-formats`, request)
+      .pipe(
+        catchError((error) => {
+          console.error('Create master file formats failed', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+  updateMasterSeniorities(
+    id: number,
+    request: UpdateMasterRequest & { fromExperience: number; toExperience?: number | null }
+  ): Observable<MasterResponse<MasterSeniorities>> {
+    return this.http
+      .put<MasterResponse<MasterSeniorities>>(`${this.apiUrl}/seniorities/${id}`, request)
+      .pipe(
+        catchError((error) => {
+          console.error('Update master seniorities failed', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
+  updateMasterFileFormats(
+    id: number,
+    request: UpdateMasterRequest & { nameFormat: string }
+  ): Observable<MasterResponse<MasterFileFormat>> {
+    return this.http
+      .put<MasterResponse<MasterFileFormat>>(`${this.apiUrl}/file-formats/${id}`, request)
+      .pipe(
+        catchError((error) => {
+          console.error('Update master file formats failed', error);
+          return throwError(() => error);
+        })
+      );
+  }
+
   deleteMasterProgrammingLanguage(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/programming-languages/${id}`).pipe(
       catchError((error) => {
@@ -205,5 +356,24 @@ export class MasterDataService {
       })
     );
   }
+
+  deleteMasterSeniorities(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/seniorities/${id}`).pipe(
+      catchError((error) => {
+        console.error('Delete master seniorities failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  deleteMasterFileFormats(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/file-formats/${id}`).pipe(
+      catchError((error) => {
+        console.error('Delete master file formats failed', error);
+        return throwError(() => error);
+      })
+    );
+  }
 }
+
 

@@ -196,7 +196,7 @@ public class ProfileController {
     public ResponseEntity<Void> deleteProfileCertificate(
         @PathVariable UUID id,
         @PathVariable Long certId){
-            profileService.deleteProfileEducation(id, certId);
+            profileService.deleteProfileCertificate(id, certId);
             return ResponseEntity.ok().build();
         }
 

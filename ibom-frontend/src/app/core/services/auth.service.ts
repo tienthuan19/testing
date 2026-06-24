@@ -17,7 +17,6 @@ import {
   ResetPasswordRequest,
   ResetPasswordResponse,
   UserInfoResponse,
-  SendVerificationCodeRequest,
 } from '../../models/auth.model';
 
 @Injectable({
@@ -77,11 +76,18 @@ export class AuthService {
     );
   }
 
-  // sendVerificationCode(email: string): Observable<void> {
-  //   const sendVerificationCodeRequest: SendVerificationCodeRequest = {email};
-  //   //return this.http.post<void>(`${this.apiUrl}/sendcode`, sendVerificationCodeRequest)
 
-  // }
+
+  getRole(): UserInfoResponse['role'] | null {
+    return this._currentUser$.value?.role ?? null;
+  }
+
+
+  isAdminOrManager(): boolean {
+    const role = this.getRole();
+    return role === 'ADMIN' || role === 'MANAGER';
+  }
+
 
   register(
     email: string,

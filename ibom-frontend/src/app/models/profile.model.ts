@@ -89,6 +89,10 @@ export interface ProfileLanguageResponse {
 }
 
 export interface ProfileSkillsResponse {
+  /** ProfileSkills PK (used by backend PUT/DELETE /skills/{skillId}) */
+  profileSkillId?: number;
+
+  /** Master skill id */
   skillId: number;
   skillName: string;
   experienceYears: number;

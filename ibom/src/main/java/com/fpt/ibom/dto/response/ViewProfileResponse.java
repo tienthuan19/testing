@@ -19,7 +19,7 @@ public class ViewProfileResponse {
 
     private String characteristicDescription;
     private String technicalDescription;
-
+    private boolean hasPreviewed;
     private List<CertificateResponse> certificates;
     private List<EducationResponse> educations;
     private List<ProfileLanguageResponse> languages;

@@ -1,73 +1,72 @@
 package com.fpt.ibom.controller;
 
-import lombok.RequiredArgsConstructor;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.UUID;
-
+import com.fpt.ibom.dto.response.DownloadResponse;
 import com.fpt.ibom.service.interfaces.CVService;
+
+import lombok.RequiredArgsConstructor;
+
 
 @RestController
 @RequestMapping("/api/cv")
+@CrossOrigin(
+    origins = {"http://localhost:4200"},
+    allowCredentials = "true",
+    exposedHeaders = {"Content-Disposition"}   // ✅ must be array
+)
 @RequiredArgsConstructor
+
 public class CVController {
 
     private final CVService cvService;
 
-    // ✅ 1. Preview PDF (inline)
-    @GetMapping("/preview/{profileId}")
+    private MediaType resolveContentType(String format) {
+        return switch (format.toLowerCase()) {
+            case "pdf" -> MediaType.APPLICATION_PDF;
+            case "docx" -> MediaType.APPLICATION_OCTET_STREAM;
+            default -> throw new IllegalArgumentException("Unsupported format");
+        };
+    }
+
+    @GetMapping(value = "/preview/{profileId}", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> preview(@PathVariable UUID profileId) {
 
-        byte[] pdf = cvService.generatePdf(profileId);
+        byte[] pdf = cvService.preview(profileId);
 
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=cv-preview.pdf")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=cv.pdf")
                 .contentType(MediaType.APPLICATION_PDF)
                 .body(pdf);
     }
-
-    // ✅ 2. Download (PDF or DOCX)
+    
     @GetMapping("/download/{profileId}")
-    public ResponseEntity<byte[]> download(
+    public ResponseEntity<byte[]> downloadCV(
             @PathVariable UUID profileId,
             @RequestParam String format,
             @RequestParam(required = false) Long fileNameFormatId
     ) {
 
-        byte[] file;
-        String filename;
+        DownloadResponse result = cvService.download(profileId, format, fileNameFormatId);
 
-        if ("pdf".equalsIgnoreCase(format)) {
-
-            file = cvService.generatePdf(profileId);
-            filename = buildFileName(profileId, "pdf", fileNameFormatId);
-
-            return ResponseEntity.ok()
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename)
-                    .contentType(MediaType.APPLICATION_PDF)
-                    .body(file);
-
-        } else if ("docx".equalsIgnoreCase(format)) {
-
-            file = cvService.generateDocx(profileId);
-            filename = buildFileName(profileId, "docx", fileNameFormatId);
-
-            return ResponseEntity.ok()
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename)
-                    .contentType(MediaType.parseMediaType(
-                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"))
-                    .body(file);
-        }
-
-        throw new IllegalArgumentException("Invalid format: " + format);
-    }
-
-    // ✅ File naming strategy (simple version)
-    private String buildFileName(UUID profileId, String format, Long fileNameFormatId) {
-        return "CV_" + profileId + "." + format;
+        
+return ResponseEntity.ok()
+    .header(HttpHeaders.CONTENT_DISPOSITION,
+        "attachment; filename=\"" + result.getFileName() + "\"; filename*=UTF-8''" +
+        URLEncoder.encode(result.getFileName(), StandardCharsets.UTF_8))
+    .contentType(resolveContentType(format))
+    .body(result.getFile());
     }
 }

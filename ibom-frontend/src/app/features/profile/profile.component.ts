@@ -2,14 +2,18 @@ import { Component, OnInit, signal, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { AuthService } from '../../core/services/auth.service';
 import { ProfileService } from '../../core/services/profile.service';
+import { CvService } from '../../core/services/cv.service';
 import { ToastService } from '../../core/services/toast.service';
 import { MasterDataService } from '../../core/services/master-data.service';
 import { UserInfoResponse } from '../../models/auth.model';
 import { forkJoin, of } from 'rxjs';
+import { map, tap } from 'rxjs/operators';
+import { ConfirmModalComponent } from '../../shared/confirm-modal.component';
+
 import { switchMap } from 'rxjs/operators';
 import {
   CreateProfileRequest,
@@ -156,6 +160,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
   constructor(
     private readonly authService: AuthService,
     private readonly profileService: ProfileService,
+    private readonly cvService: CvService,
     public readonly toastService: ToastService,
     private readonly masterDataService: MasterDataService,
     private readonly activatedRoute: ActivatedRoute,
@@ -258,6 +263,174 @@ export class ProfileComponent implements OnInit, OnDestroy {
     this.router.navigate(['/profiles', profileId]);
     this.toastService.show(`Switched to profile: ${profileName}`, 'success');
     this.loadProfileSections();
+  }
+
+  // ================= CV EXPORT =================
+  downloadFormat = signal<'pdf' | 'docx'>('pdf');
+  downloadModalOpen = signal(false);
+  downloadFileFormats = signal<Array<{ id: number; nameFormat: string }>>([]);
+  downloadFileFormatId = signal<number | null>(null);
+  downloadError = signal('');
+  downloadLoading = signal(false);
+
+  openDownloadModal(): void {
+    const profileId = this.currentProfileId();
+    if (!profileId) return;
+
+    this.downloadError.set('');
+    this.downloadModalOpen.set(true);
+
+    // Load master file formats once
+    if (this.downloadFileFormats().length === 0) {
+      this.masterDataService.getMasterFileFormatsList().subscribe({
+        next: (list) => {
+          this.downloadFileFormats.set((list ?? []).map((f: any) => ({ id: f.id, nameFormat: f.nameFormat })));
+          const first = (list ?? [])[0];
+          this.downloadFileFormatId.set(first?.id ?? null);
+        },
+        error: (err) => {
+          this.downloadError.set(err?.error?.message || 'Failed to load file formats.');
+        }
+      });
+    } else {
+      const first = this.downloadFileFormats()[0];
+      this.downloadFileFormatId.set(first?.id ?? null);
+    }
+  }
+
+  cancelDownloadModal(): void {
+    this.downloadModalOpen.set(false);
+    this.downloadError.set('');
+  }
+
+  setDownloadFormat(format: 'pdf' | 'docx'): void {
+    this.downloadFormat.set(format);
+  }
+
+
+
+      private extractFileName(header: string | null, fallback: string): string {
+      console.log(header);
+      if (!header) return fallback;
+
+      // ✅ PRIORITY: filename* (UTF-8)
+      let match = header.match(/filename\*=UTF-8''([^;]+)/);
+      if (match && match[1]) {
+        return decodeURIComponent(match[1]);
+      }
+
+      // ✅ fallback: filename="..."
+      match = header.match(/filename="([^"]+)"/);
+      if (match && match[1]) {
+        return match[1];
+      }
+
+      return fallback;
+    }
+
+
+  downloadCv(): void {
+    const profileId = this.currentProfileId();
+    if (!profileId) return;
+
+    const fileNameFormatId = this.downloadFileFormatId();
+    if (!fileNameFormatId) {
+      this.downloadError.set('Please select a file name format.');
+      return;
+    }
+
+    this.downloadError.set('');
+    this.downloadLoading.set(true);
+
+    this.cvService
+      .downloadProfile({
+        profileId,
+        format: this.downloadFormat(),
+        fileNameFormatId,
+      })
+      .subscribe({
+        next: (resp) => {
+        this.downloadLoading.set(false);
+        this.downloadModalOpen.set(false);
+
+        const blob = resp.body as Blob;
+
+        // 🔍 Check if the profile has been previewed yet
+        const currentProfileDetails = this.profileContextData()['about'];
+        if (currentProfileDetails && !currentProfileDetails.hasPreviewed) { // Adjust casing (hasPreviewed / HasPreviewed) based on your backend model
+          this.downloadError.set('You must preview your CV at least once before downloading.');
+          return;
+        }
+        const fileName = this.extractFileName(
+          resp.headers.get('Content-Disposition'),
+          'FPT_CV.' + this.downloadFormat()
+        );
+
+        const url = window.URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        window.URL.revokeObjectURL(url);
+      },
+        error: (err) => {
+          this.downloadLoading.set(false);
+
+          const e = err as any;
+
+          // If Angular couldn't parse JSON (common when responseType='blob'), try to decode text/Blob.
+          if (e?.error?.message) {
+            this.downloadError.set(e.error.message);
+            return;
+          }
+
+          if (e?.error instanceof Blob) {
+            const blob = e.error as Blob;
+            const reader = new FileReader();
+            reader.onload = () => {
+              try {
+                const text = String(reader.result ?? '');
+                const parsed = JSON.parse(text);
+                this.downloadError.set(parsed?.message || 'Failed to download CV.');
+              } catch {
+                this.downloadError.set(String(reader.result ?? 'Failed to download CV.'));
+              }
+            };
+            reader.onerror = () => {
+              this.downloadError.set('Failed to download CV.');
+            };
+            reader.readAsText(blob);
+            return;
+          }
+
+          // Fallbacks
+          this.downloadError.set(e?.message || 'Failed to download CV.');
+        },
+      });
+  }
+
+  previewProfile(): void {
+    const profileId = this.currentProfileId();
+    if (!profileId) return;
+
+    // Backend: GET /api/cv/preview/{profileId} (returns inline PDF)
+    this.cvService.previewProfile(profileId).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        window.open(url, '_blank');
+        // Let browser consume; revoke later
+        setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
+      },
+      error: (err) => {
+        const msg = err?.error?.message || err?.message || 'Failed to preview CV.';
+        this.toastService.show(msg, 'error');
+      },
+    });
   }
 
   private loadProfileSections(): void {
@@ -480,6 +653,98 @@ export class ProfileComponent implements OnInit, OnDestroy {
     });
   }
 
+  deleteConfirmOpen = signal(false);
+  deleteProfilePendingId = signal<string | null>(null);
+
+  deleteItemConfirmOpen = signal(false);
+  deleteItemType = signal<'education' | 'language' | 'skill' | 'project' | 'certificate' | null>(null);
+  deleteItemData = signal<any | null>(null);
+
+  openDeleteItemModal(
+    type: 'education' | 'language' | 'skill' | 'project' | 'certificate',
+    item: any
+  ): void {
+    this.deleteItemType.set(type);
+    this.deleteItemData.set(item);
+    this.deleteItemConfirmOpen.set(true);
+  }
+
+  confirmDeleteItem(): void {
+    const type = this.deleteItemType();
+    const item = this.deleteItemData();
+
+    if (!type || !item) return;
+
+    this.deleteItemConfirmOpen.set(false);
+
+    switch (type) {
+      case 'education':
+        this.deleteEducation(item);
+        break;
+
+      case 'language':
+        this.deleteLanguage(item);
+        break;
+
+      case 'skill':
+        this.deleteSkill(item);
+        break;
+
+      case 'project':
+        this.deleteProject(item);
+        break;
+
+      case 'certificate':
+        this.deleteCertificate(item);
+        break;
+    }
+  }
+
+  openDeleteProfileModal(): void {
+    const profileId = this.currentProfileId();
+    if (!profileId) return;
+    this.deleteProfilePendingId.set(profileId);
+    this.deleteConfirmOpen.set(true);
+  }
+
+  confirmDeleteProfile(): void {
+    const profileId = this.deleteProfilePendingId();
+    if (!profileId) return;
+
+    this.deleteConfirmOpen.set(false);
+    this.isLoading.set(true);
+    this.profileService.deleteProfile(profileId).subscribe({
+      next: () => {
+        this.isLoading.set(false);
+        this.toastService.show('Profile deleted', 'success');
+        this.currentProfileId.set(null);
+        this.currentProfileName.set('');
+        this.profileContextLoading.set({
+          about: false,
+          education: false,
+          language: false,
+          certificate: false,
+          project: false,
+          skills: false,
+        });
+        this.profileContextData.set({
+          about: {},
+          education: [],
+          language: [],
+          certificate: [],
+          project: [],
+          skills: [],
+        });
+
+        this.loadUserProfiles();
+      },
+      error: (err) => {
+        this.isLoading.set(false);
+        this.toastService.show(err?.error?.message || err?.message || 'Failed to delete profile', 'error');
+      },
+    });
+  }
+
   loadUserProfiles(): void {
     this.isLoadingProfiles.set(true);
     this.profileService.getMyProfiles().subscribe({
@@ -504,8 +769,10 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
     if (!item) return;
 
+    const educationId = item.id ?? item.eduId ?? item.educationId ?? item.educationID ?? null;
+
     this.educationForm.patchValue({
-      id: item.id,
+      id: educationId,
       schoolname: item.schoolname ?? '',
       degree: item.degree ?? '',
       fieldOfStudy: item.fieldOfStudy ?? '',
@@ -575,12 +842,20 @@ export class ProfileComponent implements OnInit, OnDestroy {
     this.skillsSaveSuccess.set('');
     this.loadSkillsMasterIfNeeded();
 
-    this.editingSkill.set(item);
+    // Payload expects skillId = master skill id.
+    const masterSkillId = item.skillId ?? item.masterSkillId ?? null;
+
+    // Backend update/delete expects skillId param = ProfileSkills PK (profileSkillId).
+    // After server fix, backend returns it as `profileSkillId`.
+    const profileSkillPk = item.profileSkillId ?? item.id ?? null;
+
+    this.editingSkill.set({ ...item, __profileSkillPk: profileSkillPk });
+
     this.skillsFormOpen.set(true);
 
     this.skillsForm.patchValue({
-      id: item.skillId ?? null,
-      skillId: item.skillId ?? null,
+      id: profileSkillPk ?? null,
+      skillId: masterSkillId ?? null,
       experienceYears: item.experienceYears ?? 0,
       lastUsed: item.lastUsed ?? '',
     });
@@ -601,19 +876,25 @@ export class ProfileComponent implements OnInit, OnDestroy {
     const raw = this.skillsForm.value;
 
     const payload = {
+      // backend expects skillId = master skill id
       skillId: Number(raw.skillId),
       experienceYears: Number(raw.experienceYears),
       lastUsed: raw.lastUsed,
     };
 
-    const editingSkillId = this.editingSkill()?.skillId
-      ? Number(this.editingSkill()?.skillId)
-      : null;
+    // Backend update route requires ProfileSkills PK, but ProfileSkillsResponse does not expose it.
+    // So we use `skillId` (master id) as identifier for update for now.
+    const editingItem: any = this.editingSkill();
+    const editingProfileSkillId =
+      editingItem?.__profileSkillPk ??
+      editingItem?.profileSkillId ??
+      editingItem?.id ??
+      null;
 
     this.skillsSaveLoading.set(true);
 
-    const request$ = editingSkillId
-      ? this.profileService.updateSkill(profileId, editingSkillId, payload as any)
+    const request$ = editingProfileSkillId
+      ? this.profileService.updateSkill(profileId, Number(editingProfileSkillId), payload as any)
       : this.profileService.createSkill(profileId, payload as any);
 
     request$.subscribe({
@@ -632,16 +913,28 @@ export class ProfileComponent implements OnInit, OnDestroy {
   }
 
   deleteSkill(item: any): void {
-    if (!this.currentProfileId() || !item?.skillId) return;
+    if (!this.currentProfileId() || !item) return;
 
     const profileId = this.currentProfileId() as string;
-    const skillId = Number(item.skillId);
+
+    // Backend expects the ProfileSkills PK (profileSkillId) for update/delete.
+    // After server fix, GET skills includes `profileSkillId`.
+    const profileSkillId = item.profileSkillId ?? item.id ?? null;
+    const skillIdForEndpoint = profileSkillId != null ? Number(profileSkillId) : NaN;
+
+    if (!Number.isFinite(skillIdForEndpoint) || Number.isNaN(skillIdForEndpoint)) {
+      console.warn('deleteSkill(): invalid id', { skillIdForEndpoint, profileSkillId, item });
+      this.skillsSaveError.set('Invalid skill id for deletion.');
+      return;
+    }
 
     this.skillsSaveError.set('');
     this.skillsSaveSuccess.set('');
     this.skillsSaveLoading.set(true);
 
-    this.profileService.deleteSkill(profileId, skillId).subscribe({
+
+
+    this.profileService.deleteSkill(profileId, skillIdForEndpoint).subscribe({
       next: () => {
         this.skillsSaveLoading.set(false);
         this.toastService.show('Skill deleted', 'success');
@@ -756,7 +1049,9 @@ export class ProfileComponent implements OnInit, OnDestroy {
     this.certificateFormOpen.set(true);
 
     this.certificateForm.patchValue({
-      id: item.profileID ?? item.id ?? null,
+      id: item.certificateId ??
+          item.certID ??
+          item.certid ?? null,
       name: item.name ?? '',
       issueDate: item.issueDate ? String(item.issueDate).slice(0, 10) : '',
     });
@@ -781,7 +1076,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
       issueDate: raw.issueDate ? new Date(raw.issueDate).toISOString() : new Date().toISOString(),
     };
 
-    const editingIdRaw = this.editingCertificate()?.profileID ?? this.editingCertificate()?.id ?? raw.id;
+    const editingIdRaw = this.editingCertificate()?.certId ?? this.editingCertificate()?.certificateId ?? this.editingCertificate()?.id ?? raw.id;
     const editingId = editingIdRaw ? Number(editingIdRaw) : null;
 
     this.certificateSaveLoading.set(true);
@@ -806,13 +1101,26 @@ export class ProfileComponent implements OnInit, OnDestroy {
   }
 
   deleteCertificate(item: any): void {
-    if (!this.currentProfileId() || !item) return;
+    console.log('deleteCertificate clicked', { item, currentProfileId: this.currentProfileId() });
+
+    if (!this.currentProfileId() || !item) {
+      console.log('deleteCertificate early return: missing profileId or item');
+      return;
+    }
 
     const profileId = this.currentProfileId() as string;
-    const certificateIdRaw = item.profileID ?? item.id;
+
+
+    const certificateIdRaw = item.certID;
+
     const certificateId = certificateIdRaw ? Number(certificateIdRaw) : null;
 
-    if (!certificateId) return;
+    console.log('deleteCertificate computed', { profileId, certificateIdRaw, certificateId, item });
+
+    if (!certificateId) {
+      console.log('deleteCertificate early return: missing certificateId');
+      return;
+    }
 
     this.certificateSaveError.set('');
     this.certificateSaveSuccess.set('');
@@ -832,10 +1140,23 @@ export class ProfileComponent implements OnInit, OnDestroy {
   }
 
   deleteEducation(item: any): void {
-    if (!this.currentProfileId() || !item?.id) return;
+    console.log('deleteEducation clicked', { item, currentProfileId: this.currentProfileId() });
+
+    if (!this.currentProfileId() || !item) {
+      console.log('deleteEducation early return: missing profileId or item');
+      return;
+    }
 
     const profileId = this.currentProfileId() as string;
-    const educationId = Number(item.id);
+    const educationIdRaw = item.educationId ?? item.eduId ?? item.educationID ?? item.id;
+    const educationId = educationIdRaw ? Number(educationIdRaw) : null;
+
+    console.log('deleteEducation computed', { profileId, educationIdRaw, educationId });
+
+    if (!educationId) {
+      console.log('deleteEducation early return: missing educationId');
+      return;
+    }
 
     this.educationSaveError.set('');
     this.educationSaveSuccess.set('');
@@ -900,29 +1221,31 @@ export class ProfileComponent implements OnInit, OnDestroy {
     });
   }
 
-  private readonly loadProgrammingLanguagesMasterIfNeeded = (): void => {
-    if (this.masterProgrammingLanguages().length > 0) return;
 
-    this.masterDataService.getMasterProgrammingLanguagesList().subscribe({
-      next: (list) => {
-        this.masterProgrammingLanguages.set(
-          (list ?? []).map((l) => ({ id: l.id, name: l.name }))
-        );
-      },
-      error: (err) => console.error('Failed to load master programming languages:', err),
-    });
+  private readonly loadProgrammingLanguagesMasterIfNeeded = (): Observable<any[]> => {
+    if (this.masterProgrammingLanguages().length > 0) {
+      return of(this.masterProgrammingLanguages());
+    }
+
+    return this.masterDataService.getMasterProgrammingLanguagesList().pipe(
+      map(list => (list ?? []).map(l => ({ id: l.id, name: l.name }))),
+      tap(mapped => this.masterProgrammingLanguages.set(mapped))
+    );
   };
 
-  private readonly loadToolsMasterIfNeeded = (): void => {
-    if (this.masterTools().length > 0) return;
 
-    this.masterDataService.getMasterToolsList().subscribe({
-      next: (list) => {
-        this.masterTools.set((list ?? []).map((t) => ({ id: t.id, name: t.name })));
-      },
-      error: (err) => console.error('Failed to load master tools:', err),
-    });
+
+  private readonly loadToolsMasterIfNeeded = (): Observable<any[]> => {
+    if (this.masterTools().length > 0) {
+      return of(this.masterTools());
+    }
+
+    return this.masterDataService.getMasterToolsList().pipe(
+      map(list => (list ?? []).map(t => ({ id: t.id, name: t.name }))),
+      tap(mapped => this.masterTools.set(mapped))
+    );
   };
+
 
   onAddProgrammingLanguage(event: Event): void {
     const selectEl = event.target as HTMLSelectElement;
@@ -995,30 +1318,55 @@ export class ProfileComponent implements OnInit, OnDestroy {
     });
   }
 
+  getLangName(id: number): string {
+    return this.masterProgrammingLanguages()
+      .find(x => x.id === id)?.name ?? '';
+  }
+
+  getToolName(id: number): string {
+    return this.masterTools()
+      .find(x => x.id === id)?.name ?? '';
+  }
+
   editProject(item: any): void {
     if (!item) return;
 
     this.projectSaveError.set('');
     this.projectSaveSuccess.set('');
+    this.editingProject.set(item); // ✅ IMPORTANT
 
-    this.loadProgrammingLanguagesMasterIfNeeded();
-    this.loadToolsMasterIfNeeded();
 
-    this.editingProject.set(item);
 
-    const existingLangIds: number[] =
-      item.programmingLanguages?.map((x: any) => Number(x.id ?? x.programmingLanguagesId ?? x.progLangId)) ??
-      item.programmingLanguageIds ?? [];
+    const existingLangRelations = (item.programmingLanguages ?? [])
+      .map((x: any) => ({
+        relationId: Number(x.id), // ✅ for DELETE
+        masterId: Number(x.programmingLanguagesId) // ✅ for UI + CREATE
+      }))
+      .filter((x: { relationId: number; masterId: number }) => x.masterId > 0)
 
-    const existingToolIds: number[] =
-      item.tools?.map((x: any) => Number(x.id ?? x.toolsId ?? x.toolId)) ?? item.toolIds ?? [];
+    const existingToolRelations = (item.tools ?? [])
+      .map((x: any) => ({
+        relationId: Number(x.id),     // ✅ for DELETE
+        masterId: Number(x.toolsId)   // ✅ for UI + CREATE
+      }))
+      .filter((x: { relationId: number; masterId: number }) => x.masterId > 0);
 
-    this.selectedProgrammingLanguages.set(existingLangIds.filter((v: number) => !Number.isNaN(v)));
-    this.selectedTools.set(existingToolIds.filter((v: number) => !Number.isNaN(v)));
 
-    setTimeout(() => {
+    forkJoin([
+      this.loadProgrammingLanguagesMasterIfNeeded(),
+      this.loadToolsMasterIfNeeded()
+    ]).subscribe(() => {
+
+      // ✅ set selected AFTER master loaded
+      this.selectedProgrammingLanguages.set(
+        existingLangRelations.map((x: { relationId: number; masterId: number }) => x.masterId)
+      );
+      this.selectedTools.set(
+        existingToolRelations.map((x: { relationId: number; masterId: number }) => x.masterId)
+      );
+
       this.projectForm.patchValue({
-        id: item.projectId ?? item.id ?? null,
+        id: item.projId ?? item.projectId ?? item.id ?? null,
         name: item.name ?? '',
         description: item.description ?? '',
         startDate: item.startDate ? String(item.startDate).slice(0, 10) : '',
@@ -1026,138 +1374,185 @@ export class ProfileComponent implements OnInit, OnDestroy {
         isCompleted: item.isCompleted ?? false,
         position: item.position ?? '',
         teamSize: item.teamSize ?? 0,
-        responsibilities: item.responsibilities ?? '',
-        programmingLanguageId: null,
-        toolId: null,
+        responsibilities: item.responsibilities ?? ''
       });
+
       this.projectFormOpen.set(true);
     });
+}
+
+saveProject(): void {
+  if (!this.currentProfileId()) return;
+
+  this.projectSaveError.set('');
+  this.projectSaveSuccess.set('');
+
+  if (!this.projectForm || this.projectForm.invalid) {
+    this.projectSaveError.set('Please fill all required Project fields.');
+    return;
   }
 
-  saveProject(): void {
-    if (!this.currentProfileId()) return;
+  const profileId = this.currentProfileId() as string;
+  const raw = this.projectForm.value;
 
-    this.projectSaveError.set('');
-    this.projectSaveSuccess.set('');
+  const projectId = raw.id
+    ? Number(raw.id)
+    : Number(this.editingProject()?.projId ?? this.editingProject()?.id);
 
-    if (!this.projectForm || this.projectForm.invalid) {
-      this.projectSaveError.set('Please fill all required Project fields.');
-      return;
-    }
+  const languageIds = this.selectedProgrammingLanguages()
+    .map(Number)
+    .filter(v => v > 0);
 
-    const profileId = this.currentProfileId() as string;
-    const raw = this.projectForm.value;
+  const toolIds = this.selectedTools()
+    .map(Number)
+    .filter(v => v > 0);
 
-    const editingProjectIdRaw = raw.id ?? this.editingProject()?.projectId ?? this.editingProject()?.id;
-    const editingProjectId = editingProjectIdRaw ? Number(editingProjectIdRaw) : null;
+  const payload = {
+    name: raw.name,
+    description: raw.description,
+    isCompleted: !!raw.isCompleted,
+    startDate: raw.startDate
+      ? new Date(raw.startDate).toISOString()
+      : new Date().toISOString(),
+    endDate: raw.isCompleted && raw.endDate
+      ? new Date(raw.endDate).toISOString()
+      : undefined,
+    position: raw.position,
+    teamSize: Number(raw.teamSize),
+    responsibilities: raw.responsibilities
+  };
 
-    // Strict numerical sanitization: Reject 0, null, undefined, or NaN completely
-    const languageIds: number[] = this.selectedProgrammingLanguages()
-      .map((v: number) => Number(v))
-      .filter((v: number) => !Number.isNaN(v) && v > 0);
+  this.projectSaveLoading.set(true);
 
-    const toolIds: number[] = this.selectedTools()
-      .map((v: number) => Number(v))
-      .filter((v: number) => !Number.isNaN(v) && v > 0);
+  const save$ = projectId
+    ? this.profileService.updateProject(profileId, projectId, payload)
+    : this.profileService.createProject(profileId, payload);
 
-    const projectPayload = {
-      name: raw.name,
-      description: raw.description,
-      isCompleted: !!raw.isCompleted,
-      startDate: raw.startDate ? new Date(raw.startDate).toISOString() : new Date().toISOString(),
-      endDate: raw.isCompleted && raw.endDate ? new Date(raw.endDate).toISOString() : undefined,
-      position: raw.position,
-      teamSize: Number(raw.teamSize),
-      responsibilities: raw.responsibilities,
-    };
-
-    this.projectSaveLoading.set(true);
-
-    const saveProject$ = editingProjectId
-      ? this.profileService.updateProject(profileId, editingProjectId, projectPayload as any)
-      : this.profileService.createProject(profileId, projectPayload as any);
-
-    saveProject$.pipe(
+  save$
+    .pipe(
       switchMap((resp: any) => {
-        const projectIdFromResp = editingProjectId ?? resp?.projectId ?? resp?.projectID ?? resp?.id;
-        const projectId = projectIdFromResp ? Number(projectIdFromResp) : null;
-        
-        if (!projectId) {
-          throw new Error('Project saved but failed to parse a valid ID from backend response.');
+        const finalProjectId = projectId || Number(resp?.projectId ?? resp?.id);
+
+        if (!finalProjectId) {
+          throw new Error('Invalid project ID');
         }
 
-        // Look up historical context records dynamically across alternative typing contexts
-        const existingProject: any | undefined = this.profileContextData()['project']?.find(
-          (p: any) => Number(p.projectId ?? p.id) === projectId
+        const existingProject = this.editingProject();
+
+        // ✅ Build relation objects
+        const existingLangRelations = (existingProject?.programmingLanguages ?? [])
+          .map((x: any) => ({
+            relationId: Number(x.id),
+            masterId: Number(x.programmingLanguagesId)
+          }))
+          .filter((x: { relationId: number; masterId: number })  => x.masterId > 0);
+
+        const existingToolRelations = (existingProject?.tools ?? [])
+          .map((x: any) => ({
+            relationId: Number(x.id),
+            masterId: Number(x.toolsId)
+          }))
+          .filter((x: { relationId: number; masterId: number }) => x.masterId > 0);
+
+        // ✅ Compute diff
+        const langToCreate = languageIds.filter(
+          id => !existingLangRelations.some((x: { relationId: number; masterId: number }) => x.masterId === id)
         );
 
-        // Map language contexts with generic fallbacks
-        const existingLangIds: number[] = (existingProject?.programmingLanguages ?? existingProject?.languages ?? [])
-          .map((x: any) => Number(x.id ?? x.programmingLanguagesId ?? x.programmingLanguageId ?? x.progLangId))
-          .filter((v: number) => !Number.isNaN(v) && v > 0);
-
-        // Map tool contexts with generic fallbacks
-        const existingToolIds: number[] = (existingProject?.tools ?? [])
-          .map((x: any) => Number(x.id ?? x.toolsId ?? x.toolId))
-          .filter((v: number) => !Number.isNaN(v) && v > 0);
-
-        // Construct cleanup streams
-        const deleteLangObservables = existingLangIds.map((lid) =>
-          this.profileService.deleteProjectProgrammingLanguage(profileId, projectId, lid)
-        );
-        const deleteToolObservables = existingToolIds.map((tid) =>
-          this.profileService.deleteProjectTool(profileId, projectId, tid)
+        const langToDelete = existingLangRelations.filter(
+          (x: { relationId: number; masterId: number }) => !languageIds.includes(x.masterId)
         );
 
-        return forkJoin([
-          deleteLangObservables.length ? forkJoin(deleteLangObservables) : of([]),
-          deleteToolObservables.length ? forkJoin(deleteToolObservables) : of([])
-        ]).pipe(
-          switchMap(() => {
-            // Build Language Creation Requests
-            const createLangObservables = languageIds.map((lid) => {
-              const langBody = { programmingLanguagesId: lid };
-              console.log('Dispatching Lang Mapping JSON ->', langBody);
-              return this.profileService.createProjectProgrammingLanguage(profileId, projectId, langBody as any);
-            });
+        const toolToCreate = toolIds.filter(
+          id => !existingToolRelations.some((x: { relationId: number; masterId: number }) => x.masterId === id)
+        );
 
-            // Build Tool Creation Requests
-            const createToolObservables = toolIds.map((tid) => {
-              const toolBody = { toolsId: tid };
-              console.log('Dispatching Tool Mapping JSON ->', toolBody);
-              return this.profileService.createProjectTool(profileId, projectId, toolBody as any);
-            });
+        const toolToDelete = existingToolRelations.filter(
+          (x: { relationId: number; masterId: number }) => !toolIds.includes(x.masterId)
+        );
 
-            return forkJoin([
-              createLangObservables.length ? forkJoin(createLangObservables) : of([]),
-              createToolObservables.length ? forkJoin(createToolObservables) : of([])
-            ]);
-          })
+        // ✅ DELETE (relationId)
+        const delete$ = forkJoin([
+          langToDelete.length
+            ? forkJoin(langToDelete.map((x: { relationId: number; masterId: number }) =>
+                this.profileService.deleteProjectProgrammingLanguage(
+                  profileId,
+                  finalProjectId,
+                  x.relationId
+                )
+              ))
+            : of([]),
+
+          toolToDelete.length
+            ? forkJoin(toolToDelete.map((x: { relationId: number; masterId: number }) =>
+                this.profileService.deleteProjectTool(
+                  profileId,
+                  finalProjectId,
+                  x.relationId
+                )
+              ))
+            : of([])
+        ]);
+
+        // ✅ CREATE (masterId)
+        return delete$.pipe(
+          switchMap(() =>
+            forkJoin([
+              langToCreate.length
+                ? forkJoin(langToCreate.map(id =>
+                    this.profileService.createProjectProgrammingLanguage(
+                      profileId,
+                      finalProjectId,
+                      { programmingLanguagesId: id }
+                    )
+                  ))
+                : of([]),
+
+              toolToCreate.length
+                ? forkJoin(toolToCreate.map(id =>
+                    this.profileService.createProjectTool(
+                      profileId,
+                      finalProjectId,
+                      { toolsId: id }
+                    )
+                  ))
+                : of([])
+            ])
+          )
         );
       })
-    ).subscribe({
+    )
+    .subscribe({
       next: () => {
         this.projectSaveLoading.set(false);
-        this.projectSaveSuccess.set('Project and relations updated successfully!');
+        this.projectSaveSuccess.set('Project saved successfully!');
         this.projectFormOpen.set(false);
         this.editingProject.set(null);
         this.loadProfileSections();
       },
       error: (err) => {
         this.projectSaveLoading.set(false);
-        console.error('Cascade Save Exception:', err);
-        this.projectSaveError.set(err?.error?.message || err?.message || 'Failed to sync relationship fields.');
+        console.error(err);
+        this.projectSaveError.set(
+          err?.error?.message || err?.message || 'Failed to save project.'
+        );
       }
     });
-  }
+}
+
+
 
   deleteProject(item: any): void {
     if (!this.currentProfileId() || !item) return;
 
     const profileId = this.currentProfileId() as string;
-    const projectIdRaw = item.projectId ?? item.id;
-    const projectId = projectIdRaw ? Number(projectIdRaw) : null;
-    if (!projectId) return;
+    const projectId = Number(item.projId);
+
+    if (projectId == null || Number.isNaN(projectId)) {
+      console.error('Invalid projectId', item);
+      return;
+    }
+
 
     this.projectSaveError.set('');
     this.projectSaveSuccess.set('');

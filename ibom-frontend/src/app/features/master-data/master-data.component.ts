@@ -1,13 +1,29 @@
-import { Component, OnInit, OnDestroy, signal } from '@angular/core';
+import { ViewChild, Component, OnInit, OnDestroy, signal, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { MasterDataService } from '../../core/services/master-data.service';
-import { BaseMasterData, CreateMasterRequest, MasterLanguage, MasterProgrammingLanguage, MasterSkill, MasterTool, UpdateMasterRequest } from '../../models/master-data.model';
+import {
+  BaseMasterData,
+  CreateMasterRequest,
+  MasterFileFormat,
+  MasterLanguage,
+  MasterProgrammingLanguage,
+  MasterSeniorities,
+  MasterSkill,
+  MasterTool,
+  UpdateMasterRequest,
+} from '../../models/master-data.model';
 
+type MasterTab =
+  | 'skills'
+  | 'languages'
+  | 'programming-languages'
+  | 'tools'
+  | 'seniorities'
+  | 'file-formats';
 
-type MasterTab = 'skills' | 'languages' | 'programming-languages' | 'tools';
 
 @Component({
   selector: 'app-master-data',
@@ -21,6 +37,9 @@ export class MasterDataComponent implements OnInit, OnDestroy {
   masterLanguagesList = signal<MasterLanguage[]>([]);
   masterProgrammingLanguagesList = signal<MasterProgrammingLanguage[]>([]);
   masterToolsList = signal<MasterTool[]>([]);
+  masterSenioritiesList = signal<MasterSeniorities[]>([]);
+  masterFileFormatsList = signal<MasterFileFormat[]>([]);
+
 
 
   activeTab = signal<MasterTab>('skills');
@@ -33,14 +52,25 @@ export class MasterDataComponent implements OnInit, OnDestroy {
 
   private destroy$ = new Subject<void>();
 
+  private lastCursorPos = 0;
+  private lastSearchValue = '';
+
   constructor(
     private masterDataService: MasterDataService,
     private fb: FormBuilder
   ) {
     this.masterDataForm = this.fb.group({
-      name: ['', [Validators.required, Validators.minLength(2)]]
+      name: ['', [Validators.required, Validators.minLength(2)]],
+
+      // seniorities
+      fromExperience: [null as number | null, []],
+      toExperience: [null as number | null, []],
+
+      // file-formats
+      nameFormat: ['', []],
     });
   }
+
 
   ngOnInit(): void {
     this.loadActiveTabData();
@@ -57,8 +87,11 @@ export class MasterDataComponent implements OnInit, OnDestroy {
     if (tab === 'skills') return this.masterSkillsList();
     if (tab === 'languages') return this.masterLanguagesList();
     if (tab === 'programming-languages') return this.masterProgrammingLanguagesList();
+    if (tab === 'seniorities') return this.masterSenioritiesList();
+    if (tab === 'file-formats') return this.masterFileFormatsList();
     return this.masterToolsList();
   }
+
 
 
   setTab(tab: MasterTab): void {
@@ -69,8 +102,11 @@ export class MasterDataComponent implements OnInit, OnDestroy {
     this.masterDataForm.reset();
     this.errorMessage.set('');
     this.successMessage.set('');
-    this.loadActiveTabData();
+
+    // Load data once when switching tab, using the current search query.
+    this.applySearch();
   }
+
 
   refreshMasterData(): void {
     this.loadActiveTabData();
@@ -82,11 +118,41 @@ export class MasterDataComponent implements OnInit, OnDestroy {
     if (tab === 'skills') return this.loadMasterSkills();
     if (tab === 'languages') return this.loadMasterLanguages();
     if (tab === 'programming-languages') return this.loadMasterProgrammingLanguages();
+    if (tab === 'seniorities') return this.loadMasterSeniorities();
+    if (tab === 'file-formats') return this.loadMasterFileFormats();
     return this.loadMasterTools();
   }
 
+  searchQuery = signal<string>('');
+
+  onSearchChange(value: string): void {
+    this.searchQuery.set(value);
+  }
+
+  clearSearch(): void {
+    this.searchQuery.set('');
+    this.applySearch();
+  }
+
+  private applySearch(): void {
+    const q = this.searchQuery().trim();
+    const hasSearch = q.length > 0;
+
+    const tab = this.activeTab();
+
+    if (tab === 'skills') return hasSearch ? this.searchMasterSkills(q) : this.loadMasterSkills();
+    if (tab === 'languages') return hasSearch ? this.searchMasterLanguages(q) : this.loadMasterLanguages();
+    if (tab === 'programming-languages')
+      return hasSearch ? this.searchMasterProgrammingLanguages(q) : this.loadMasterProgrammingLanguages();
+    if (tab === 'tools') return hasSearch ? this.searchMasterTools(q) : this.loadMasterTools();
+    if (tab === 'seniorities') return hasSearch ? this.searchMasterSeniorities(q) : this.loadMasterSeniorities();
+    if (tab === 'file-formats') return hasSearch ? this.searchMasterFileFormats(q) : this.loadMasterFileFormats();
+  }
+
+
 
   private loadMasterSkills(): void {
+
     this.isLoading.set(true);
     this.errorMessage.set('');
 
@@ -97,6 +163,7 @@ export class MasterDataComponent implements OnInit, OnDestroy {
         next: (response: MasterSkill[]) => {
           this.isLoading.set(false);
           this.masterSkillsList.set(response);
+          queueMicrotask(() => this.restoreSearchFocus());
         },
         error: (error: any) => {
           this.isLoading.set(false);
@@ -105,6 +172,28 @@ export class MasterDataComponent implements OnInit, OnDestroy {
         }
       });
   }
+
+  private searchMasterSkills(search: string): void {
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+
+    this.masterDataService
+      .searchMasterSkills(search)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: MasterSkill[]) => {
+          this.isLoading.set(false);
+          this.masterSkillsList.set(response);
+          queueMicrotask(() => this.restoreSearchFocus());
+        },
+        error: (error: any) => {
+          this.isLoading.set(false);
+          console.error('Failed to search skills:', error);
+          this.errorMessage.set(error?.error?.message || 'Failed to search skills');
+        },
+      });
+  }
+
 
   private loadMasterLanguages(): void {
     this.isLoading.set(true);
@@ -117,6 +206,7 @@ export class MasterDataComponent implements OnInit, OnDestroy {
         next: (response: MasterLanguage[]) => {
           this.isLoading.set(false);
           this.masterLanguagesList.set(response);
+          queueMicrotask(() => this.restoreSearchFocus());
         },
         error: (error: any) => {
           this.isLoading.set(false);
@@ -125,6 +215,28 @@ export class MasterDataComponent implements OnInit, OnDestroy {
         }
       });
   }
+
+  private searchMasterLanguages(search: string): void {
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+
+    this.masterDataService
+      .searchMasterLanguages(search)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: MasterLanguage[]) => {
+          this.isLoading.set(false);
+          this.masterLanguagesList.set(response);
+          queueMicrotask(() => this.restoreSearchFocus());
+        },
+        error: (error: any) => {
+          this.isLoading.set(false);
+          console.error('Failed to search languages:', error);
+          this.errorMessage.set(error?.error?.message || 'Failed to search languages');
+        }
+      });
+  }
+
 
   private loadMasterProgrammingLanguages(): void {
     this.isLoading.set(true);
@@ -137,6 +249,7 @@ export class MasterDataComponent implements OnInit, OnDestroy {
         next: (response: MasterProgrammingLanguage[]) => {
           this.isLoading.set(false);
           this.masterProgrammingLanguagesList.set(response);
+          queueMicrotask(() => this.restoreSearchFocus());
         },
         error: (error: any) => {
           this.isLoading.set(false);
@@ -146,7 +259,116 @@ export class MasterDataComponent implements OnInit, OnDestroy {
       });
   }
 
+  private searchMasterProgrammingLanguages(search: string): void {
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+
+    this.masterDataService
+      .searchMasterProgrammingLanguages(search)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: MasterProgrammingLanguage[]) => {
+          this.isLoading.set(false);
+          this.masterProgrammingLanguagesList.set(response);
+          queueMicrotask(() => this.restoreSearchFocus());
+        },
+        error: (error: any) => {
+          this.isLoading.set(false);
+          console.error('Failed to search programming languages:', error);
+          this.errorMessage.set(error?.error?.message || 'Failed to search programming languages');
+        }
+      });
+  }
+
+
+  private loadMasterSeniorities(): void {
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+
+    this.masterDataService
+      .getMasterSenioritiesList()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: MasterSeniorities[]) => {
+          this.isLoading.set(false);
+          this.masterSenioritiesList.set(response);
+          queueMicrotask(() => this.restoreSearchFocus());
+        },
+        error: (error: any) => {
+          this.isLoading.set(false);
+          console.error('Failed to load seniorities:', error);
+          this.errorMessage.set(error?.error?.message || 'Failed to load seniorities');
+        }
+      });
+  }
+
+  private searchMasterSeniorities(search: string): void {
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+
+    this.masterDataService
+      .searchMasterSeniorities(search)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: MasterSeniorities[]) => {
+          this.isLoading.set(false);
+          this.masterSenioritiesList.set(response);
+          queueMicrotask(() => this.restoreSearchFocus());
+        },
+        error: (error: any) => {
+          this.isLoading.set(false);
+          console.error('Failed to search seniorities:', error);
+          this.errorMessage.set(error?.error?.message || 'Failed to search seniorities');
+        }
+      });
+  }
+
+
+  private loadMasterFileFormats(): void {
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+
+    this.masterDataService
+      .getMasterFileFormatsList()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: MasterFileFormat[]) => {
+          this.isLoading.set(false);
+          this.masterFileFormatsList.set(response);
+          queueMicrotask(() => this.restoreSearchFocus());
+        },
+        error: (error: any) => {
+          this.isLoading.set(false);
+          console.error('Failed to load file formats:', error);
+          this.errorMessage.set(error?.error?.message || 'Failed to load file formats');
+        }
+      });
+  }
+
+  private searchMasterFileFormats(search: string): void {
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+
+    this.masterDataService
+      .searchMasterFileFormats(search)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: MasterFileFormat[]) => {
+          this.isLoading.set(false);
+          this.masterFileFormatsList.set(response);
+          queueMicrotask(() => this.restoreSearchFocus());
+        },
+        error: (error: any) => {
+          this.isLoading.set(false);
+          console.error('Failed to search file formats:', error);
+          this.errorMessage.set(error?.error?.message || 'Failed to search file formats');
+        }
+      });
+  }
+
+
   private loadMasterTools(): void {
+
     this.isLoading.set(true);
     this.errorMessage.set('');
 
@@ -157,12 +379,34 @@ export class MasterDataComponent implements OnInit, OnDestroy {
         next: (response: MasterTool[]) => {
           this.isLoading.set(false);
           this.masterToolsList.set(response);
+          queueMicrotask(() => this.restoreSearchFocus());
         },
         error: (error: any) => {
           this.isLoading.set(false);
           console.error('Failed to load tools:', error);
           this.errorMessage.set(error?.error?.message || 'Failed to load tools');
         }
+      });
+  }
+
+  private searchMasterTools(search: string): void {
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+
+    this.masterDataService
+      .searchMasterTools(search)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: MasterTool[]) => {
+          this.isLoading.set(false);
+          this.masterToolsList.set(response);
+          queueMicrotask(() => this.restoreSearchFocus());
+        },
+        error: (error: any) => {
+          this.isLoading.set(false);
+          console.error('Failed to search tools:', error);
+          this.errorMessage.set(error?.error?.message || 'Failed to search tools');
+        },
       });
   }
 
@@ -176,8 +420,10 @@ export class MasterDataComponent implements OnInit, OnDestroy {
     }
   }
 
+
   onAddMasterData(): void {
     if (!this.masterDataForm.valid) {
+
       this.errorMessage.set('Please fill in the required field(s)');
       return;
     }
@@ -186,7 +432,7 @@ export class MasterDataComponent implements OnInit, OnDestroy {
     this.errorMessage.set('');
     this.successMessage.set('');
 
-    const request: CreateMasterRequest = this.masterDataForm.value;
+    const request: any = this.masterDataForm.value;
 
     const create$ =
       this.activeTab() === 'skills'
@@ -195,7 +441,12 @@ export class MasterDataComponent implements OnInit, OnDestroy {
           ? this.masterDataService.createMasterLanguages(request)
           : this.activeTab() === 'programming-languages'
             ? this.masterDataService.createMasterProgrammingLanguages(request)
-            : this.masterDataService.createMasterTools(request);
+            : this.activeTab() === 'tools'
+              ? this.masterDataService.createMasterTools(request)
+              : this.activeTab() === 'seniorities'
+                ? this.masterDataService.createMasterSeniorities(request)
+                : this.masterDataService.createMasterFileFormats(request);
+
 
 
     create$
@@ -240,6 +491,31 @@ export class MasterDataComponent implements OnInit, OnDestroy {
     }
   }
 
+  private restoreSearchFocus(): void {
+    const input = this.searchInput?.nativeElement;
+      if (!input) return;
+
+      input.focus();
+
+      // ✅ If value didn't change → restore exact cursor
+      if (input.value === this.lastSearchValue) {
+        input.setSelectionRange(this.lastCursorPos, this.lastCursorPos);
+      } else {
+        // fallback
+        const len = input.value.length;
+        input.setSelectionRange(len, len);
+      }
+  }
+
+
+  @ViewChild('searchInput')
+  searchInput!: ElementRef<HTMLInputElement>;
+
+
+  onSearchEnter(): void {
+    this.applySearch();
+  }
+
   onEditMasterData(data: BaseMasterData): void {
     if (!data?.id) return;
 
@@ -247,7 +523,23 @@ export class MasterDataComponent implements OnInit, OnDestroy {
     this.successMessage.set('');
 
     this.editId.set(Number(data.id));
-    this.masterDataForm.patchValue({ name: data.name });
+
+    if (this.activeTab() === 'seniorities') {
+      this.masterDataForm.patchValue({
+        name: data.name,
+        fromExperience: (data as any).fromExperience,
+        toExperience: (data as any).toExperience,
+      });
+    } else if (this.activeTab() === 'file-formats') {
+      this.masterDataForm.patchValue({
+        name: data.name,
+        nameFormat: (data as any).nameFormat,
+      });
+    } else {
+      this.masterDataForm.patchValue({ name: data.name });
+    }
+
+
 
     this.showEditForm.set(true);
     this.showAddForm.set(false);
@@ -255,6 +547,7 @@ export class MasterDataComponent implements OnInit, OnDestroy {
 
   onUpdateMasterData(): void {
     if (this.editId() == null) {
+
       this.errorMessage.set('Invalid id');
       return;
     }
@@ -268,7 +561,8 @@ export class MasterDataComponent implements OnInit, OnDestroy {
     this.errorMessage.set('');
     this.successMessage.set('');
 
-    const request: UpdateMasterRequest = this.masterDataForm.value;
+    const request: any = this.masterDataForm.value;
+
     const id = this.editId() as number;
 
     const update$ =
@@ -278,7 +572,12 @@ export class MasterDataComponent implements OnInit, OnDestroy {
           ? this.masterDataService.updateMasterLanguages(id, request)
           : this.activeTab() === 'programming-languages'
             ? this.masterDataService.updateMasterProgrammingLanguages(id, request)
-            : this.masterDataService.updateMasterTools(id, request);
+            : this.activeTab() === 'tools'
+              ? this.masterDataService.updateMasterTools(id, request)
+              : this.activeTab() === 'seniorities'
+                ? this.masterDataService.updateMasterSeniorities(id, request)
+                : this.masterDataService.updateMasterFileFormats(id, request);
+
 
 
     update$
@@ -320,7 +619,12 @@ export class MasterDataComponent implements OnInit, OnDestroy {
           ? this.masterDataService.deleteMasterLanguage(id)
           : this.activeTab() === 'programming-languages'
             ? this.masterDataService.deleteMasterProgrammingLanguage(id)
-            : this.masterDataService.deleteMasterTool(id);
+            : this.activeTab() === 'tools'
+              ? this.masterDataService.deleteMasterTool(id)
+              : this.activeTab() === 'seniorities'
+                ? this.masterDataService.deleteMasterSeniorities(id)
+                : this.masterDataService.deleteMasterFileFormats(id);
+
 
 
     delete$

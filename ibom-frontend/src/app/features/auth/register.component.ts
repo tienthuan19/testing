@@ -35,9 +35,6 @@ export class RegisterComponent {
     this.showConfirmPassword.update((value) => !value);
   }
 
-  isEmailValid(): boolean {
-    return /^[A-Za-z0-9._%+-]+@(fpt\.com|fsoft\.com)$/.test(this.email.trim());
-  }
 
   passwordLengthValid(): boolean {
     return this.password.length >= 8;
@@ -79,9 +76,6 @@ export class RegisterComponent {
   emailError(): string {
     if (!this.email.trim()) {
       return 'Email is required';
-    }
-    if (!this.isEmailValid()) {
-      return 'Email must be a valid @fpt.com or @fsoft.com address';
     }
     return '';
   }

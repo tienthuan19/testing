@@ -31,7 +31,7 @@ public class ProfileMapper {
                         .yearsOfExperience(profile.getYearsOfExperience())
                         .characteristicDescription(profile.getCharacteristicDescription())
                         .technicalDescription(profile.getTechnicalDescription())
-
+                        .hasPreviewed(profile.getHasPreviewed())
                         .skills(mapSkills(profile.getSkills()))
 
                         .certificates(mapCertificates(profile.getCertificates()))
@@ -51,6 +51,7 @@ public class ProfileMapper {
 
                 return skills.stream()
                         .map(ps -> ProfileSkillsResponse.builder()
+                                .profileSkillId(ps.getId())
                                 .skillId(ps.getSkill().getId())
                                 .skillName(ps.getSkill().getName())
                                 .experienceYears(ps.getExperienceYears())
@@ -113,6 +114,7 @@ public class ProfileMapper {
                 return projectProgrammingLanguages.stream()
                         .map(pl -> ProjectProgrammingLanguagesResponse.builder()
                                 .id(pl.getId())
+                                .programmingLanguagesId(pl.getProgrammingLanguages() != null ? pl.getProgrammingLanguages().getId() : null)
                                 .name(pl.getProgrammingLanguages() != null ? pl.getProgrammingLanguages().getName() : null)
                                 .build())
                         .toList();
@@ -122,6 +124,7 @@ public class ProfileMapper {
                 return projectTools.stream()
                         .map(pt -> ProjectToolsResponse.builder()
                                 .id(pt.getId())
+                                .ToolsId(pt.getTools() != null ? pt.getTools().getId() : null)
                                 .name(pt.getTools() != null ? pt.getTools().getName() : null)
                                 .build())
                         .toList();

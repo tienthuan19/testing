@@ -16,11 +16,19 @@ export interface MasterProgrammingLanguage extends BaseMasterData {}
 
 export interface MasterTool extends BaseMasterData {}
 
+export interface MasterSeniorities extends BaseMasterData {
+  fromExperience?: number;
+  toExperience?: number | null;
+}
 
+export interface MasterFileFormat extends BaseMasterData {
+  nameFormat: string;
+}
 
 export interface CreateMasterRequest {
   name: string;
 }
+
 
 
 
