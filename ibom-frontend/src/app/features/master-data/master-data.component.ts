@@ -454,7 +454,15 @@ export class MasterDataComponent implements OnInit, OnDestroy {
       .subscribe({
         next: () => {
           this.isLoading.set(false);
-          this.successMessage.set(`New ${this.activeTab() === 'skills' ? 'skill' : 'language'} added successfully!`);
+          this.successMessage.set(
+                        `New ${
+                        this.activeTab() === 'skills' ? 'skill' :
+                        this.activeTab() === 'languages' ? 'language' :
+                        this.activeTab() === 'programming-languages' ? 'programming language' :
+                        this.activeTab() === 'tools' ? 'tool' :
+                        this.activeTab() === 'seniorities' ? 'seniority' : 'file format'
+                      } added successfully!`
+                      );
           this.masterDataForm.reset();
           setTimeout(() => {
             this.showAddForm.set(false);

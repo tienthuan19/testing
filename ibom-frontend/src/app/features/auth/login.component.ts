@@ -33,8 +33,7 @@ export class LoginComponent {
         this.isLoading.set(false);
         if (response.accessToken) {
           localStorage.setItem('accessToken', response.accessToken);
-          //save access in session storage or cookie
-          //custom popup....
+          
           this.router.navigate(['/dashboard']);
         } else {
           this.errorMessage.set(response.message || 'Login failed');

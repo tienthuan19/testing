@@ -132,15 +132,6 @@ export class MasterDataService {
     );
   }
 
-  // getMasterSenioritiesList(): Observable<any[]> {
-  //   return this.http.get<any[]>(`${this.apiUrl}/seniorities`).pipe(
-  //     catchError((error) => {
-  //       console.error('Get master seniorities failed', error);
-  //       return throwError(() => error);
-  //     }),
-  //   );
-  // }
-
   createMasterLanguages(request: CreateMasterRequest): Observable<MasterResponse<MasterLanguage>> {
     return this.http.post<MasterResponse<MasterLanguage>>(`${this.apiUrl}/languages`, request).pipe(
       catchError((error) => {
