@@ -1,28 +1,70 @@
 :host {
   display: block;
   min-height: 100vh;
-  background: var(--ibom-bg);
-  color: var(--ibom-text);
-  font-family: Inter, system-ui, sans-serif;
+  background: var(--liquid-bg);
+  background-attachment: fixed;
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* --- FIX LỖI TRÀN LỀ TRÁI: KHÔNG GIAN BÙ TRỪ CHUẨN XÁC --- */
+.app-main-layout {
+  width: 100%;
+  box-sizing: border-box;
+  transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.app-main-layout.has-sidebar {
+  margin-left: 250px;             /* Dịch chuyển hẳn vùng main sang phải để nhường chỗ */
+  width: calc(100% - 250px);      /* Khóa cứng độ rộng bằng phần màn hình còn lại */
+  overflow-x: hidden;             /* Chặn hoàn toàn hành vi sinh thanh cuộn ngang */
 }
 
 .app-shell {
-  max-width: 1200px;
+  width: 100%;
+  max-width: 1240px;              /* Giới hạn vừa vặn theo chuẩn hiển thị desktop Apple */
   margin: 0 auto;
-  padding: 1.5rem;
-}
-
-.page-body {
-  background: var(--ibom-surface);
-  border-radius: 1rem;
-  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.08);
-  min-height: calc(100vh - 96px);
   padding: 2rem;
-  border: 1px solid var(--ibom-border);
+  box-sizing: border-box;
 }
 
-h1,
-h2 {
-  margin: 0;
+/* --- TRANG TRÍ TẤM KÍNH CHÍNH (PAGE BODY) SIÊU HIỆN ĐẠI --- */
+.page-body {
+  /* Tăng Opacity kính lên 0.6 để làm bệ nền tương phản vững chắc cho text */
+  background: rgba(255, 255, 255, 0.6) !important;
+  backdrop-filter: var(--glass-blur) !important;
+  -webkit-backdrop-filter: var(--glass-blur) !important;
+
+  /* Đường viền giả lập ánh sáng khúc xạ trên mép kính */
+  border: 1px solid rgba(255, 255, 255, 0.6) !important;
+
+  /* Đổ bóng tầng sâu kết hợp viền sáng nội bộ (Inset) tinh tế */
+  box-shadow:
+    0 4px 30px rgba(0, 0, 0, 0.03),
+    0 20px 50px rgba(31, 38, 135, 0.04),
+    inset 0 1px 2px rgba(255, 255, 255, 0.5) !important;
+
+  border-radius: 20px !important;
+  padding: 2.5rem !important;
+  min-height: calc(100vh - 100px);
+  box-sizing: border-box;
 }
 
+/* Biến tấu các thẻ Card con bên trong thành các thấu kính lồi nhẹ */
+.page-body .grid,
+.page-body [class*="card"] {
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02);
+  border-radius: 14px;
+  backdrop-filter: blur(10px);
+  transition: all 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+
+  &:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.7);
+    border-color: rgba(0, 113, 227, 0.3);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.04);
+  }
+}

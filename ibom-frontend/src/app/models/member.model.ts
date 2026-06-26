@@ -47,3 +47,36 @@ export interface MemberResponse {
   data?: Member;
   [key: string]: any;
 }
+
+export interface PaginatedResponse<T> {
+  content: T[];
+  totalPages: number;
+  totalElements: number;
+  size?: number;
+  number?: number;
+}
+
+export interface UserAccount {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  isActive: boolean;
+}
+
+export interface MemberProfile {
+  id: string;
+  name: string;
+  email: string;
+  title: string;
+}
+
+export interface SkillSearchRequest {
+  skillId: number;
+  seniorityId: number;
+}
+
+export interface LanguageSearchRequest {
+  languageId: number;
+  level: string;
+}

@@ -10,10 +10,10 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class UserAccountListResponce {
+public class UserAccountListResponse {
+    private Long id;
     private String name;
     private String email;
-    //User public enum Users Role
     private User.Role role;
     private Boolean isActive;
 

@@ -11,4 +11,5 @@ import java.util.List;
 public interface UserMgmtRepository extends JpaRepository<User, Long> {
     List<User> findByRole(User.Role role);
     List<User> findByUsernameContainingIgnoreCase(String username);
+    List<User> findByRoleAndUsernameContainingIgnoreCase(User.Role role, String username);
 }

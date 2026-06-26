@@ -32,7 +32,7 @@ export class MasterDataService {
       catchError((error) => {
         console.error('Get master skills failed', error);
         return throwError(() => error);
-      })
+      }),
     );
   }
 
@@ -53,7 +53,7 @@ export class MasterDataService {
       catchError((error) => {
         console.error('Get master languages failed', error);
         return throwError(() => error);
-      })
+      }),
     );
   }
 
@@ -74,7 +74,7 @@ export class MasterDataService {
       catchError((error) => {
         console.error('Get master tools failed', error);
         return throwError(() => error);
-      })
+      }),
     );
   }
 
@@ -96,7 +96,7 @@ export class MasterDataService {
       catchError((error) => {
         console.error('Get master programming languages failed', error);
         return throwError(() => error);
-      })
+      }),
     );
   }
 
@@ -115,33 +115,38 @@ export class MasterDataService {
 
 
   getSkillById(id: number): Observable<MasterResponse<MasterSkill>> {
-    return this.http
-      .get<MasterResponse<MasterSkill>>(`${this.apiUrl}/skills/${id}`)
-      .pipe(
-        catchError((error) => {
-          console.error('Get master skills by ID failed', error);
-          return throwError(() => error);
-        })
-      );
+    return this.http.get<MasterResponse<MasterSkill>>(`${this.apiUrl}/skills/${id}`).pipe(
+      catchError((error) => {
+        console.error('Get master skills by ID failed', error);
+        return throwError(() => error);
+      }),
+    );
   }
 
   getLanguageById(id: number): Observable<MasterResponse<MasterLanguage>> {
-    return this.http
-      .get<MasterResponse<MasterLanguage>>(`${this.apiUrl}/languages/${id}`)
-      .pipe(
-        catchError((error) => {
-          console.error('Get master languages by ID failed', error);
-          return throwError(() => error);
-        })
-      );
+    return this.http.get<MasterResponse<MasterLanguage>>(`${this.apiUrl}/languages/${id}`).pipe(
+      catchError((error) => {
+        console.error('Get master languages by ID failed', error);
+        return throwError(() => error);
+      }),
+    );
   }
+
+  // getMasterSenioritiesList(): Observable<any[]> {
+  //   return this.http.get<any[]>(`${this.apiUrl}/seniorities`).pipe(
+  //     catchError((error) => {
+  //       console.error('Get master seniorities failed', error);
+  //       return throwError(() => error);
+  //     }),
+  //   );
+  // }
 
   createMasterLanguages(request: CreateMasterRequest): Observable<MasterResponse<MasterLanguage>> {
     return this.http.post<MasterResponse<MasterLanguage>>(`${this.apiUrl}/languages`, request).pipe(
       catchError((error) => {
         console.error('Create master languages failed', error);
         return throwError(() => error);
-      })
+      }),
     );
   }
 
@@ -150,7 +155,7 @@ export class MasterDataService {
       catchError((error) => {
         console.error('Create master skills failed', error);
         return throwError(() => error);
-      })
+      }),
     );
   }
 
@@ -159,70 +164,77 @@ export class MasterDataService {
       catchError((error) => {
         console.error('Create master tools failed', error);
         return throwError(() => error);
-      })
+      }),
     );
   }
 
   createMasterProgrammingLanguages(
-    request: CreateMasterRequest
+    request: CreateMasterRequest,
   ): Observable<MasterResponse<MasterProgrammingLanguage>> {
-    return this.http.post<MasterResponse<MasterProgrammingLanguage>>(
-      `${this.apiUrl}/programming-languages`,
-      request
-    ).pipe(
-      catchError((error) => {
-        console.error('Create master programming languages failed', error);
-        return throwError(() => error);
-      })
-    );
+    return this.http
+      .post<
+        MasterResponse<MasterProgrammingLanguage>
+      >(`${this.apiUrl}/programming-languages`, request)
+      .pipe(
+        catchError((error) => {
+          console.error('Create master programming languages failed', error);
+          return throwError(() => error);
+        }),
+      );
   }
 
   updateMasterLanguages(
     id: number,
-    request: UpdateMasterRequest
+    request: UpdateMasterRequest,
   ): Observable<MasterResponse<MasterLanguage>> {
-    return this.http.put<MasterResponse<MasterLanguage>>(`${this.apiUrl}/languages/${id}`, request).pipe(
-      catchError((error) => {
-        console.error('Update master languages failed', error);
-        return throwError(() => error);
-      })
-    );
+    return this.http
+      .put<MasterResponse<MasterLanguage>>(`${this.apiUrl}/languages/${id}`, request)
+      .pipe(
+        catchError((error) => {
+          console.error('Update master languages failed', error);
+          return throwError(() => error);
+        }),
+      );
   }
 
   updateMasterSkills(
     id: number,
-    request: UpdateMasterRequest
+    request: UpdateMasterRequest,
   ): Observable<MasterResponse<MasterSkill>> {
     return this.http.put<MasterResponse<MasterSkill>>(`${this.apiUrl}/skills/${id}`, request).pipe(
       catchError((error) => {
         console.error('Update master skills failed', error);
         return throwError(() => error);
-      })
+      }),
     );
   }
 
-  updateMasterTools(id: number, request: UpdateMasterRequest): Observable<MasterResponse<MasterTool>> {
+  updateMasterTools(
+    id: number,
+    request: UpdateMasterRequest,
+  ): Observable<MasterResponse<MasterTool>> {
     return this.http.put<MasterResponse<MasterTool>>(`${this.apiUrl}/tools/${id}`, request).pipe(
       catchError((error) => {
         console.error('Update master tools failed', error);
         return throwError(() => error);
-      })
+      }),
     );
   }
 
   updateMasterProgrammingLanguages(
     id: number,
-    request: UpdateMasterRequest
+    request: UpdateMasterRequest,
   ): Observable<MasterResponse<MasterProgrammingLanguage>> {
-    return this.http.put<MasterResponse<MasterProgrammingLanguage>>(
-      `${this.apiUrl}/programming-languages/${id}`,
-      request
-    ).pipe(
-      catchError((error) => {
-        console.error('Update master programming languages failed', error);
-        return throwError(() => error);
-      })
-    );
+    return this.http
+      .put<
+        MasterResponse<MasterProgrammingLanguage>
+      >(`${this.apiUrl}/programming-languages/${id}`, request)
+      .pipe(
+        catchError((error) => {
+          console.error('Update master programming languages failed', error);
+          return throwError(() => error);
+        }),
+      );
   }
 
   deleteMasterSkill(id: number): Observable<void> {
@@ -230,7 +242,7 @@ export class MasterDataService {
       catchError((error) => {
         console.error('Delete master skills failed', error);
         return throwError(() => error);
-      })
+      }),
     );
   }
 
@@ -239,7 +251,7 @@ export class MasterDataService {
       catchError((error) => {
         console.error('Delete master languages failed', error);
         return throwError(() => error);
-      })
+      }),
     );
   }
 
@@ -248,7 +260,7 @@ export class MasterDataService {
       catchError((error) => {
         console.error('Delete master tools failed', error);
         return throwError(() => error);
-      })
+      }),
     );
   }
 
@@ -353,7 +365,7 @@ export class MasterDataService {
       catchError((error) => {
         console.error('Delete master programming languages failed', error);
         return throwError(() => error);
-      })
+      }),
     );
   }
 

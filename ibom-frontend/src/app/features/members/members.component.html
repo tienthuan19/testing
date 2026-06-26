@@ -1,128 +1,159 @@
-<section class="page">
+<section class="page-container">
+  <div class="page-header">
+    <div class="header-titles">
       <h1>Members</h1>
-      <p>View and manage team members.</p>
+      <p>View and manage team members and technical profiles.</p>
+    </div>
+    <div class="section-header">
+      <button class="btn-secondary" (click)="refreshMembers()" [disabled]="isLoading()">
+        Refresh
+      </button>
+    </div>
+  </div>
 
-      <div class="section-header">
-        <button class="btn-primary" (click)="toggleAddForm()" [disabled]="isLoading()">
-          {{ showAddForm() ? 'Cancel' : '+ Add Member' }}
-        </button>
-        <button class="btn-secondary" (click)="refreshMembers()" [disabled]="isLoading()">
-          Refresh
-        </button>
-      </div>
-
-      <!-- Add Member Form -->
-      <div class="form-section" *ngIf="showAddForm()">
-        <h2>Add New Member</h2>
-        <form [formGroup]="memberForm" (ngSubmit)="onAddMember()" class="form">
-          <div class="form-group">
-            <label>Username</label>
-            <input
-              type="text"
-              formControlName="username"
-              placeholder="Enter username"
-            />
-          </div>
-
-          <div class="form-group">
-            <label>Email</label>
-            <input
-              type="email"
-              formControlName="email"
-              placeholder="Enter email"
-            />
-          </div>
-
-          <div class="form-group">
-            <label>First Name</label>
-            <input
-              type="text"
-              formControlName="firstName"
-              placeholder="Enter first name"
-            />
-          </div>
-
-          <div class="form-group">
-            <label>Last Name</label>
-            <input
-              type="text"
-              formControlName="lastName"
-              placeholder="Enter last name"
-            />
-          </div>
-
-          <div class="form-group">
-            <label>Role</label>
-            <select formControlName="role">
-              <option value="">Select a role</option>
-              <option value="ADMIN">Admin</option>
-              <option value="MANAGER">Manager</option>
-              <option value="MEMBER">Member</option>
-            </select>
-          </div>
-
-          <div class="error-message" *ngIf="errorMessage()">
-            {{ errorMessage() }}
-          </div>
-
-          <div class="success-message" *ngIf="successMessage()">
-            {{ successMessage() }}
-          </div>
-
-          <button
-            type="submit"
-            [disabled]="!memberForm.valid || isLoading()"
-            class="btn-primary"
-          >
-            {{ isLoading() ? 'Adding...' : 'Add Member' }}
-          </button>
-        </form>
-      </div>
-
-      <!-- Loading State -->
-      <div class="loading-state" *ngIf="isLoading() && members().length === 0">
-        <p>Loading members...</p>
-      </div>
-
-      <!-- Members List -->
-      <div class="table-container" *ngIf="!isLoading() || members().length > 0">
-        <table class="members-table" *ngIf="members().length > 0">
-          <thead>
-            <tr>
-              <th>Username</th>
-              <th>Email</th>
-              <th>Name</th>
-              <th>Role</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let member of members()">
-              <td>{{ member.username }}</td>
-              <td>{{ member.email }}</td>
-              <td>{{ member.firstName || '' }} {{ member.lastName || '' }}</td>
-              <td>
-                <span class="badge" [class]="'role-' + (member.role || 'member').toLowerCase()">
-                  {{ member.role || 'MEMBER' }}
-                </span>
-              </td>
-              <td>
-                <span class="status" [class]="'status-' + (member.status || 'active').toLowerCase()">
-                  {{ member.status || 'ACTIVE' }}
-                </span>
-              </td>
-              <td class="actions">
-                <button class="btn-small btn-delete" (click)="onDeleteMember(member.id)" [disabled]="isLoading()">
-                  Delete
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div class="empty-state" *ngIf="!isLoading() && members().length === 0">
-          <p>No members found. Add one to get started.</p>
+  <div class="form-section" *ngIf="showAddForm()">
+    <h2>Add New Member</h2>
+    <form [formGroup]="memberForm" (ngSubmit)="onAddMember()" class="form">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" formControlName="username" placeholder="Enter username" />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" formControlName="email" placeholder="Enter email" />
+        </div>
+        <div class="form-group">
+          <label>First Name</label>
+          <input type="text" formControlName="firstName" placeholder="Enter first name" />
+        </div>
+        <div class="form-group">
+          <label>Last Name</label>
+          <input type="text" formControlName="lastName" placeholder="Enter last name" />
+        </div>
+        <div class="form-group">
+          <label>Role</label>
+          <select formControlName="role">
+            <option value="">Select a role</option>
+            <option value="ADMIN">Admin</option>
+            <option value="MANAGER">Manager</option>
+            <option value="MEMBER">Member</option>
+          </select>
         </div>
       </div>
-    </section>
+      <div class="error-message" *ngIf="errorMessage()">{{ errorMessage() }}</div>
+      <div class="success-message" *ngIf="successMessage()">{{ successMessage() }}</div>
+      <button type="submit" [disabled]="!memberForm.valid || isLoading()" class="btn-primary form-submit">
+        {{ isLoading() ? 'Adding...' : 'Add Member' }}
+      </button>
+    </form>
+  </div>
+
+  <div class="search-panel">
+    <div class="search-tabs-group">
+      <button class="tab-btn" [class.active-tab]="searchMode() === 'ALL'" (click)="setSearchMode('ALL')">All Members</button>
+      <button class="tab-btn" [class.active-tab]="searchMode() === 'SKILL'" (click)="setSearchMode('SKILL')">Search by Skill</button>
+      <button class="tab-btn" [class.active-tab]="searchMode() === 'LANGUAGE'" (click)="setSearchMode('LANGUAGE')">Search by Language</button>
+    </div>
+
+    <div *ngIf="searchMode() === 'SKILL'" class="filter-animated-block">
+      <p class="filter-title">Multi-filter Intersection (AND):</p>
+      <div *ngFor="let filter of skillFilters(); let i = index" class="filter-row">
+        <select [(ngModel)]="filter.skillId" class="search-select">
+          <option [ngValue]="null">-- Select Skill --</option>
+          <option *ngFor="let s of masterSkills()" [value]="s.id">{{ s.name }}</option>
+        </select>
+
+        <select [(ngModel)]="filter.seniorityId" class="search-select">
+          <option [ngValue]="null">-- Select Seniority --</option>
+          <option *ngFor="let sen of masterSeniorities()" [value]="sen.id">{{ sen.name }}</option>
+        </select>
+
+        <button class="btn-delete" (click)="removeSkillFilter(i)" *ngIf="skillFilters().length > 1">Remove</button>
+      </div>
+      <div class="filter-actions">
+        <button class="btn-secondary" (click)="addSkillFilter()">+ Add AND Pair</button>
+        <button class="btn-primary" (click)="onSearchBySkill()">Search Skill</button>
+      </div>
+    </div>
+
+    <div *ngIf="searchMode() === 'LANGUAGE'" class="filter-animated-block">
+      <p class="filter-title">Multi-filter Intersection (AND):</p>
+      <div *ngFor="let filter of langFilters(); let i = index" class="filter-row">
+        <select [(ngModel)]="filter.languageId" class="search-select">
+          <option [ngValue]="null">-- Select Language --</option>
+          <option *ngFor="let lang of masterLanguages()" [value]="lang.id">{{ lang.name }}</option>
+        </select>
+
+        <select [(ngModel)]="filter.level" class="search-select">
+          <option value="">-- Select Level --</option>
+          <option value="BEGINNER">BEGINNER</option>
+          <option value="INTERMEDIATE">INTERMEDIATE</option>
+          <option value="ADVANCED">ADVANCED</option>
+          <option value="NATIVE">NATIVE</option>
+        </select>
+
+        <button class="btn-delete" (click)="removeLangFilter(i)" *ngIf="langFilters().length > 1">Remove</button>
+      </div>
+      <div class="filter-actions">
+        <button class="btn-secondary" (click)="addLangFilter()">+ Add AND Pair</button>
+        <button class="btn-primary" (click)="onSearchByLanguage()">Search Language</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading-state" *ngIf="isLoading() && members().length === 0">
+    <p>Loading project members...</p>
+  </div>
+
+  <div class="table-card" *ngIf="!isLoading() || members().length > 0">
+    <table class="members-table" *ngIf="members().length > 0">
+      <thead>
+      <tr>
+        <th>Name (Username)</th>
+        <th>Email</th>
+        <th>Role</th>
+        <th>Status</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr *ngFor="let member of members()">
+        <td class="font-medium">{{ member['name'] || member.username }}</td>
+        <td class="text-gray">{{ member.email }}</td>
+        <td>
+          <span class="badge" [class]="'role-' + (member.role || 'member').toLowerCase()">
+            {{ member.role || 'MEMBER' }}
+          </span>
+        </td>
+        <td>
+          <span class="status-badge" [class]="(member['isActive'] || member.status === 'ACTIVE') ? 'status-active' : 'status-inactive'">
+            <span class="dot"></span>
+            {{ (member['isActive'] || member.status === 'ACTIVE') ? 'ACTIVE' : 'INACTIVE' }}
+          </span>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+
+    <div class="empty-state" *ngIf="!isLoading() && members().length === 0">
+      <h3>No members found.</h3>
+      <p>Try adjusting filters or add one.</p>
+    </div>
+
+    <div class="pagination" *ngIf="totalPages() > 1">
+      <button
+        class="btn-secondary pagination-btn"
+        [disabled]="currentPage() === 0 || isLoading()"
+        (click)="onPageChange(currentPage() - 1)">
+        Previous
+      </button>
+      <span class="page-indicator">Page {{ currentPage() + 1 }} of {{ totalPages() }}</span>
+      <button
+        class="btn-secondary pagination-btn"
+        [disabled]="currentPage() === totalPages() - 1 || isLoading()"
+        (click)="onPageChange(currentPage() + 1)">
+        Next
+      </button>
+    </div>
+  </div>
+</section>
