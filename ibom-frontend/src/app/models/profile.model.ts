@@ -83,6 +83,7 @@ export interface CertificateResponse {
 
 
 export interface ProfileLanguageResponse {
+  profileLangId: number;
   langId: number;
   name: string;
   level: string;
@@ -149,13 +150,20 @@ export interface UpdateProjectRequest {
 
 
 export interface UpdateProfileLanguageRequest {
-  level: string;
+  /** Master language id (language_id) */
+  languageId?: number;
+  level?: string;
 }
 
+
 export interface UpdateProfileSkillsRequest {
+  /** Master skill id to update the FK (skill_id) */
+  skillId?: number;
+
   experienceYears?: number;
-  lastUsed: string;
+  lastUsed?: string;
 }
+
 
 export interface UpdateProjectRequest {
   description?: string;

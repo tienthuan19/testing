@@ -26,7 +26,11 @@ import {
   UpdateProfileLanguageRequest,
   LanguageLevel,
   ProfileLanguageResponse,
+  CreateProfileSkillsRequest,
+  UpdateProfileSkillsRequest,
+  ProfileSkillsResponse,
 } from '../../models/profile.model';
+
 
 @Component({
   selector: 'app-profile',
@@ -842,18 +846,18 @@ export class ProfileComponent implements OnInit, OnDestroy {
     this.skillsSaveSuccess.set('');
     this.loadSkillsMasterIfNeeded();
 
-    // Payload expects skillId = master skill id.
-    const masterSkillId = item.skillId ?? item.masterSkillId ?? null;
+    // master skill id
+    const masterSkillId = item.skillId;
+    // PK of ProfileSkills row (required for PUT /skills/{profileSkillId})
+    const profileSkillPk = item.profileSkillId;
 
-    // Backend update/delete expects skillId param = ProfileSkills PK (profileSkillId).
-    // After server fix, backend returns it as `profileSkillId`.
-    const profileSkillPk = item.profileSkillId ?? item.id ?? null;
-
-    this.editingSkill.set({ ...item, __profileSkillPk: profileSkillPk });
+    // Keep editing state consistent with backend DTO property names.
+    this.editingSkill.set(item);
 
     this.skillsFormOpen.set(true);
 
     this.skillsForm.patchValue({
+      // store profileSkillId PK in form.id (endpoint identifier)
       id: profileSkillPk ?? null,
       skillId: masterSkillId ?? null,
       experienceYears: item.experienceYears ?? 0,
@@ -875,27 +879,23 @@ export class ProfileComponent implements OnInit, OnDestroy {
     const profileId = this.currentProfileId() as string;
     const raw = this.skillsForm.value;
 
-    const payload = {
-      // backend expects skillId = master skill id
+    const profileSkillId = raw.id != null ? Number(raw.id) : null;
+
+    const payload: UpdateProfileSkillsRequest = {
+      // backend requires skillId (MasterSkills id)
       skillId: Number(raw.skillId),
       experienceYears: Number(raw.experienceYears),
       lastUsed: raw.lastUsed,
     };
 
-    // Backend update route requires ProfileSkills PK, but ProfileSkillsResponse does not expose it.
-    // So we use `skillId` (master id) as identifier for update for now.
-    const editingItem: any = this.editingSkill();
-    const editingProfileSkillId =
-      editingItem?.__profileSkillPk ??
-      editingItem?.profileSkillId ??
-      editingItem?.id ??
-      null;
 
     this.skillsSaveLoading.set(true);
 
-    const request$ = editingProfileSkillId
-      ? this.profileService.updateSkill(profileId, Number(editingProfileSkillId), payload as any)
-      : this.profileService.createSkill(profileId, payload as any);
+    const request$ =
+      profileSkillId && Number.isFinite(profileSkillId)
+        ? this.profileService.updateSkill(profileId, profileSkillId, payload)
+        : this.profileService.createSkill(profileId, payload as CreateProfileSkillsRequest);
+
 
     request$.subscribe({
       next: () => {
@@ -903,6 +903,12 @@ export class ProfileComponent implements OnInit, OnDestroy {
         this.skillsSaveSuccess.set('Skill saved successfully.');
         this.skillsFormOpen.set(false);
         this.editingSkill.set(null);
+        this.skillsForm.reset({
+          id: null,
+          skillId: null,
+          experienceYears: 0,
+          lastUsed: '',
+        });
         this.loadProfileSections();
       },
       error: (err) => {
@@ -911,6 +917,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
       },
     });
   }
+
 
   deleteSkill(item: any): void {
     if (!this.currentProfileId() || !item) return;
@@ -958,10 +965,12 @@ export class ProfileComponent implements OnInit, OnDestroy {
     if (!item) return;
 
     this.languageForm.patchValue({
-      id: item.langId,
+      // backend PUT endpoint uses ProfileLanguage PK (langId in UI)
+      id: item.profileLangId,
       languageId: item.langId,
       level: item.level,
     });
+
   }
 
   saveLanguage(): void {
@@ -978,13 +987,14 @@ export class ProfileComponent implements OnInit, OnDestroy {
     const profileId = this.currentProfileId() as string;
     const raw = this.languageForm.value;
 
-    const payload: CreateProfileLanguageRequest = {
+    // Backend UpdateProfileLanguageRequest requires languageId + level.
+    // Use CreateProfileLanguageRequest type to satisfy existing create/update API overload typing.
+    const payload: any = {
       languageId: Number(raw.languageId),
       level: raw.level as LanguageLevel,
     };
 
     const editingId = raw.id ? Number(raw.id) : null;
-
     this.languageSaveLoading.set(true);
 
     const request$ = editingId
@@ -1007,16 +1017,25 @@ export class ProfileComponent implements OnInit, OnDestroy {
   }
 
   deleteLanguage(item: ProfileLanguageResponse): void {
-    if (!this.currentProfileId() || !item?.langId) return;
+    if (!this.currentProfileId() || !item) return;
 
     const profileId = this.currentProfileId() as string;
-    const languageId = Number(item.langId);
+
+    const profileLanguageIdRaw = (item as any).profileLangId;
+    const profileLanguageId = Number(profileLanguageIdRaw);
+
+
+    if (!Number.isFinite(profileLanguageId)) {
+      this.languageSaveError.set('Invalid language id for deletion.');
+      return;
+    }
+
 
     this.languageSaveError.set('');
     this.languageSaveSuccess.set('');
     this.languageSaveLoading.set(true);
 
-    this.profileService.deleteLanguage(profileId, languageId).subscribe({
+    this.profileService.deleteLanguage(profileId, profileLanguageId).subscribe({
       next: () => {
         this.languageSaveLoading.set(false);
         this.toastService.show('Language deleted', 'success');
@@ -1028,6 +1047,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
       },
     });
   }
+
 
   openCertificateFormNew(): void {
     if (!this.currentProfileId()) return;

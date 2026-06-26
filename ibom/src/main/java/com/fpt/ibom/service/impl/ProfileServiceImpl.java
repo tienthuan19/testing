@@ -166,10 +166,6 @@ public class ProfileServiceImpl implements ProfileService {
         String title = request.getTitle().trim();
         String characteristic = request.getCharacteristicDescription().trim();
         String technical = request.getTechnicalDescription().trim();
-
-        //DTO Valid
-        //Create generic exception
-        //Logs
         
         profile.setFirstname(firstName);
         profile.setLastname(lastName);
@@ -311,9 +307,9 @@ public class ProfileServiceImpl implements ProfileService {
                     .startDate(request.getStartDate())
                     .endDate(request.getEndDate())
                     .build();
-
+        profile.setHasPreviewed(false);
         educationRepository.save(education);
-
+        profileRepository.save(profile);
         return CreateProfileEducationResponse.builder()
                                             .id(education.getProfile().getId())
                                             .schoolName(education.getSchoolName())
@@ -728,21 +724,27 @@ public class ProfileServiceImpl implements ProfileService {
 
     @Override
     @Transactional
-    public com.fpt.ibom.dto.response.UpdateProfileLanguageResponse updateProfileLanguage(UUID profileId, Long langId,
+    public com.fpt.ibom.dto.response.UpdateProfileLanguageResponse updateProfileLanguage(UUID profileId, Long profileLangId,
             com.fpt.ibom.dto.request.UpdateProfileLanguageRequest request) {
-        com.fpt.ibom.entity.ProfileLanguage pl = profileLanguageRepository.findById(langId)
+        com.fpt.ibom.entity.ProfileLanguage pl = profileLanguageRepository.findById(profileLangId)
                 .orElseThrow(() -> new ResourceNotFoundException("Profile language not found"));
         Profile profile = profileRepository.findById(profileId)
                 .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
         if (!pl.getProfile().getId().equals(profileId)) {
             throw new BadRequestException("Language does not belong to this profile");
         }
+        com.fpt.ibom.entity.master.MasterLanguage language = masterLanguageRepository.findById(request.getLanguageId())
+                .orElseThrow(() -> new ResourceNotFoundException("Language not found"));
+            
         profile.setHasPreviewed(false);
+        pl.setLanguage(language);
         pl.setLevel(request.getLevel());
         profileLanguageRepository.save(pl);
         profileRepository.save(profile);
         return com.fpt.ibom.dto.response.UpdateProfileLanguageResponse.builder()
+                .profileLangId(profileLangId)
                 .langId(pl.getLanguage().getId())
+                .langName(pl.getLanguage().getName())
                 .level(pl.getLevel().name())
                 .build();
     }
@@ -794,16 +796,32 @@ public class ProfileServiceImpl implements ProfileService {
 
     @Override
     @Transactional
-    public com.fpt.ibom.dto.response.UpdateProfileSkillsResponse updateProfileSkill(UUID profileId, Long skillId,
+    public com.fpt.ibom.dto.response.UpdateProfileSkillsResponse updateProfileSkill(UUID profileId, Long profileSkillId,
             com.fpt.ibom.dto.request.UpdateProfileSkillsRequest request) {
-        com.fpt.ibom.entity.ProfileSkills ps = profileSkillsRepository.findById(skillId)
+
+
+        if (request.getSkillId() == null) {
+            throw new BadRequestException("skillId is required");
+        }
+
+        com.fpt.ibom.entity.ProfileSkills ps = profileSkillsRepository.findById(profileSkillId)
                 .orElseThrow(() -> new ResourceNotFoundException("Profile skill not found"));
-            Profile profile = profileRepository.findById(profileId)
-                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));    
-        if (!ps.getProfile().getId().equals(profileId)) {
+
+        Profile profile = profileRepository.findById(profileId)
+                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
+
+        // validate ownership
+        if (ps.getProfile() == null || ps.getProfile().getId() == null || !ps.getProfile().getId().equals(profileId)) {
             throw new BadRequestException("Skill does not belong to this profile");
         }
+
+        // fetch and update relationship FK
+        com.fpt.ibom.entity.master.MasterSkills newSkill = masterSkillsRepository.findById(request.getSkillId())
+                .orElseThrow(() -> new ResourceNotFoundException("Skill not found"));
+
         profile.setHasPreviewed(false);
+
+        ps.setSkill(newSkill);
         ps.setExperienceYears(request.getExperienceYears());
         ps.setLastUsed(request.getLastUsed());
         profileSkillsRepository.save(ps);
@@ -817,6 +835,7 @@ public class ProfileServiceImpl implements ProfileService {
                 .lastUsed(ps.getLastUsed())
                 .build();
     }
+
 
     @Override
     @Transactional

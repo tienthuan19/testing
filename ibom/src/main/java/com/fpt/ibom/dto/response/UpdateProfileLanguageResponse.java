@@ -10,7 +10,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UpdateProfileLanguageResponse {
+    private Long profileLangId;
     private Long langId;
+    private String langName;
     private String level;
 }
 

@@ -13,7 +13,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UpdateProfileLanguageRequest {
-
+    @NotNull
+    private Long languageId;
     @NotNull
     private LanguageLevel level;
 }

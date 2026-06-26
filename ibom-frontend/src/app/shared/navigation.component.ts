@@ -50,7 +50,7 @@ import { filter } from 'rxjs/operators';
           {{ themeLabel }}
         </button>
 
-        <button type="button" class="logout-link" (click)="logout()">Log Out</button>
+        <button type="button" class="logout-link" style="color: red;" (click)="logout()">Log Out</button>
       </div>
     </nav>
   `,
@@ -160,7 +160,7 @@ export class NavigationComponent {
   }
 
   get themeLabel(): string {
-    return this.themeService.getTheme() === 'dark' ? 'Light mode' : 'Dark mode';
+    return this.themeService.getTheme() === 'dark' ? '☀️' : '🌙';
   }
 
   toggleTheme(): void {

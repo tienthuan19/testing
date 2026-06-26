@@ -282,14 +282,29 @@ export class ProfileService {
     );
   }
 
-  updateSkill(profileId: string, skillId: number, request: UpdateProfileSkillsRequest): Observable<any> {
-    return this.http.put(`${this.apiUrl}/${profileId}/skills/${skillId}`, request).pipe(
-      catchError((error) => {
-        console.error('Update skill failed', error);
-        return throwError(() => error);
-      })
-    );
+  updateSkill(
+    profileId: string,
+    profileSkillId: number,
+    request: UpdateProfileSkillsRequest
+  ): Observable<any> {
+    // Backend expects UpdateProfileSkillsRequest with required fields:
+    // skillId, experienceYears, lastUsed
+    const payload = {
+      skillId: request.skillId,
+      experienceYears: request.experienceYears,
+      lastUsed: request.lastUsed,
+    };
+
+    return this.http
+      .put(`${this.apiUrl}/${profileId}/skills/${profileSkillId}`, payload)
+      .pipe(
+        catchError((error) => {
+          console.error('Update skill failed', error);
+          return throwError(() => error);
+        })
+      );
   }
+
 
   deleteSkill(profileId: string, skillId: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${profileId}/skills/${skillId}`).pipe(

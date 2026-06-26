@@ -140,7 +140,8 @@ public class ProfileMapper {
 
                 return langs.stream()
                         .map(l -> ProfileLanguageResponse.builder()
-                                .langId(l.getId())
+                                .profileLangId(l.getId())
+                                .langId(l.getLanguage().getId())
                                 .name(l.getLanguage() != null ? l.getLanguage().getName() : null)
                                 .level(l.getLevel().name())
                                 .build())
