@@ -1,174 +1,126 @@
-import { Component, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { Component } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
-import { ThemeService } from '../core/services/theme.service';
-import { filter } from 'rxjs/operators';
 
 @Component({
   selector: 'app-navigation',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [RouterLink, RouterLinkActive],
   template: `
-    <nav class="nav-bar">
-      <a class="brand" routerLink="/dashboard">iBOM</a>
-      <div class="nav-links">
-        <a
-          routerLink="/dashboard"
-          [class.active-link]="activePath() === '/dashboard'"
-        >
-          Home
-        </a>
-        <a
-          routerLink="/members"
-          [class.active-link]="activePath().startsWith('/members')"
-        >
-          Members
-        </a>
-        @if (canViewMasterData){
-          <a
-            routerLink="/master-data"
-            [class.active-link]="activePath().startsWith('/master-data')"
-          >
-            Master Data
-          </a>
-        }
-        <a
-          routerLink="/profile"
-          [class.active-link]="activePath().startsWith('/profile')"
-        >
-          Profile
-        </a>
-
-
-        <button
-          type="button"
-          class="theme-toggle"
-          (click)="toggleTheme()"
-          aria-label="Toggle theme"
-        >
-          {{ themeLabel }}
-        </button>
-
-        <button type="button" class="logout-link" (click)="logout()">Log Out</button>
+    <nav class="sidebar">
+      <div class="sidebar-header">
+        <h2>iBOM</h2>
+      </div>
+      <ul class="nav-links">
+        <li><a routerLink="/dashboard" routerLinkActive="active">Dashboard</a></li>
+        <li><a routerLink="/user-mgmt" routerLinkActive="active">User Management</a></li>
+        <li><a routerLink="/members" routerLinkActive="active">Members</a></li>
+        <li><a routerLink="/master-data" routerLinkActive="active">Master Data</a></li>
+        <li><a routerLink="/profile" routerLinkActive="active">My Profile</a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <button (click)="logout()" class="btn-logout">Logout</button>
       </div>
     </nav>
   `,
   styles: [
     `
-      .nav-bar {
-        position: sticky;
+      .sidebar {
+        width: 250px;
+        position: fixed;
         top: 0;
-        z-index: 1000;
+        left: 0;
+        bottom: 0;
 
+        /* Nền kính mờ đặc hơn chút để chống rối mắt khi cuộn nội dung phía sau */
+        background: rgba(255, 255, 255, 0.5) !important;
+        backdrop-filter: blur(25px) saturate(200%);
+        -webkit-backdrop-filter: blur(25px) saturate(200%);
+        border-right: 1px solid rgba(255, 255, 255, 0.5);
+        box-shadow: 2px 0 20px rgba(0, 0, 0, 0.02);
+
+        padding: 2.5rem 1rem;
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        padding: 1rem 1.5rem;
-        border-radius: 1rem;
-        background: var(--ibom-surface);
-        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-        margin: 1rem auto;
-        max-width: 1200px;
-        border: 1px solid var(--ibom-border);
+        flex-direction: column;
+        z-index: 100;
+        box-sizing: border-box;
       }
 
-      .brand {
-        font-weight: 700;
-        font-size: 1.1rem;
-        color: var(--ibom-text);
-        text-decoration: none;
+      .sidebar-header h2 {
+        color: #0f172a; /* Màu slate siêu đậm của Apple */
+        font-size: 26px;
+        font-weight: 850;
+        margin: 0 0 2rem 0;
+        padding-left: 0.8rem;
+        letter-spacing: -0.04em;
       }
 
       .nav-links {
-        display: flex;
-        gap: 1rem;
-        flex-wrap: wrap;
-        align-items: center;
-      }
-
-      .nav-links a,
-      .nav-links .logout-link {
-        color: var(--ibom-muted);
-        text-decoration: none;
-        font-weight: 600;
-        background: transparent;
-        border: none;
-        cursor: pointer;
-        font: inherit;
+        list-style: none;
         padding: 0;
+        margin: 0;
+        flex-grow: 1;
       }
 
-      .nav-links a:hover,
-      .nav-links .logout-link:hover {
-        color: var(--ibom-primary);
+      .nav-links li {
+        margin-bottom: 0.35rem;
       }
 
-      .nav-links a.active-link {
-        color: #fff;
-        background: var(--ibom-primary);
-        padding: 0.45rem 0.7rem;
-        border-radius: 0.65rem;
-        border: 1px solid var(--ibom-primary);
+      .nav-links a {
+        display: block;
+        padding: 0.75rem 1rem;
+        color: #1e293b !important; /* Chữ khi chưa hover cực kỳ rõ nét */
+        font-weight: 600;
+        font-size: 14.5px;
+        text-decoration: none;
+        border-radius: 12px;
+        transition: all 0.2s cubic-bezier(0.25, 1, 0.5, 1);
       }
 
+      /* Hiệu ứng Hover nhẹ nhàng xuyên thấu */
+      .nav-links a:hover {
+        background: rgba(255, 255, 255, 0.5) !important;
+        color: #0071e3 !important;
+        transform: translateX(2px);
+      }
 
-      .theme-toggle {
-        border-radius: 0.65rem;
-        padding: 0.55rem 0.85rem;
-        border: 1px solid var(--ibom-border);
-        background: transparent;
-        color: var(--ibom-muted);
+      /* Khối màu Active xanh đại dương sâu rực rỡ */
+      .nav-links a.active {
+        background: #0071e3 !important;
+        color: #ffffff !important;
+        font-weight: 600;
+        box-shadow: 0 6px 16px rgba(0, 113, 227, 0.25);
+      }
+
+      .sidebar-footer {
+        margin-top: auto;
+      }
+
+      .btn-logout {
+        width: 100%;
+        background: rgba(255, 59, 48, 0.9) !important; /* Đỏ hệ điều hành iOS */
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        color: white !important;
+        border-radius: 12px !important;
+        padding: 0.8rem !important;
         font-weight: 700;
+        font-size: 14.5px;
         cursor: pointer;
-        transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+        transition: all 0.2s ease;
+        box-shadow: 0 4px 12px rgba(255, 59, 48, 0.15);
       }
 
-      .theme-toggle:hover {
-        background: rgba(37, 99, 235, 0.08);
-        border-color: rgba(37, 99, 235, 0.35);
-        color: var(--ibom-primary);
+      .btn-logout:hover {
+        background: rgb(255, 69, 58) !important;
+        transform: scale(0.98);
+        box-shadow: 0 6px 16px rgba(255, 59, 48, 0.25);
       }
-
-      .theme-toggle:focus-visible {
-        outline: none;
-        box-shadow: 0 0 0 4px var(--ibom-ring);
-      }
-    `
-  ]
+    `,
+  ],
 })
 export class NavigationComponent {
-  private readonly themeService = inject(ThemeService);
-  private readonly router = inject(Router);
-  private readonly authService = inject(AuthService);
-
-  protected readonly activePath = signal('');
-
-  constructor() {
-    // sync initial active link
-    this.activePath.set(this.router.url);
-
-    this.router.events
-      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
-      .subscribe(() => this.activePath.set(this.router.url));
-  }
-
-
-  get canViewMasterData(): boolean {
-    return this.authService.isAdminOrManager();
-  }
-
-  get themeLabel(): string {
-    return this.themeService.getTheme() === 'dark' ? 'Light mode' : 'Dark mode';
-  }
-
-  toggleTheme(): void {
-    this.themeService.toggleTheme();
-  }
-
-  logout(): void {
+  constructor(private readonly authService: AuthService) {}
+  logout() {
     this.authService.logout();
   }
 }
-

@@ -1,7 +1,9 @@
 <app-navigation *ngIf="showNavigation()"></app-navigation>
 
-<main class="app-shell">
-  <section class="page-body">
-    <router-outlet></router-outlet>
-  </section>
-</main>
+<div class="app-main-layout" [class.has-sidebar]="showNavigation()">
+  <main class="app-shell">
+    <section class="page-body">
+      <router-outlet></router-outlet>
+    </section>
+  </main>
+</div>
