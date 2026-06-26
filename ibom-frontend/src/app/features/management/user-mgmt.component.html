@@ -1,0 +1,89 @@
+<section class="page-container">
+  <div class="page-header">
+    <div class="header-titles">
+      <h1>User Management</h1>
+      <p>Manage system accounts and their login status.</p>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="tab-group">
+      <button
+        [ngClass]="activeTab() === 'MANAGER' ? 'tab-btn active-tab' : 'tab-btn'"
+        (click)="switchTab('MANAGER')">
+        Manager
+      </button>
+      <button
+        [ngClass]="activeTab() === 'MEMBER' ? 'tab-btn active-tab' : 'tab-btn'"
+        (click)="switchTab('MEMBER')">
+        Member
+      </button>
+    </div>
+
+    <div class="search-section">
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Search by name, email..."
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        (keyup.enter)="onSearch()"
+      />
+      <button class="btn-search" (click)="onSearch()" [disabled]="isLoading()">Search</button>
+    </div>
+  </div>
+
+  <div class="table-card" *ngIf="!isLoading() || users().length > 0">
+    <table class="members-table" *ngIf="users().length > 0">
+      <thead>
+      <tr>
+        <th width="25%">Name</th>
+        <th width="30%">Email</th>
+        <th width="15%">Role</th>
+        <th width="15%">Status</th>
+        <th width="15%" class="text-center">Action</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr *ngFor="let user of users()">
+        <td class="font-medium">{{ user.name }}</td>
+        <td class="text-gray">{{ user.email }}</td>
+        <td>
+            <span class="badge" [ngClass]="'role-' + (user.role || '').toLowerCase()">
+              {{ user.role }}
+            </span>
+        </td>
+        <td>
+            <span class="badge" [ngClass]="user.isActive ? 'status-active' : 'status-inactive'">
+              <span class="dot"></span>
+              {{ user.isActive ? 'Active' : 'Deactivated' }}
+            </span>
+        </td>
+        <td class="text-center">
+          <button
+            *ngIf="user.isActive"
+            class="btn-action btn-deactivate"
+            (click)="onToggleStatus(user)"
+            title="Deactivate User">
+            Deactivate
+          </button>
+
+          <button
+            *ngIf="!user.isActive"
+            class="btn-action btn-activate"
+            (click)="onToggleStatus(user)"
+            title="Activate User">
+            Activate
+          </button>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+
+    <div class="empty-state" *ngIf="users().length === 0">
+      <div class="empty-icon">🔍</div>
+      <h3>No users found</h3>
+      <p>Try adjusting your search criteria or add a new user.</p>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,271 @@
+/* --- Hệ thống biến Token màu sắc Apple Studio --- */
+:host {
+  --apple-blue: #0071e3;
+  --apple-blue-hover: #0077ed;
+  --apple-green: #34c759;
+  --apple-green-hover: #28cd41;
+  --apple-red: #ff3b30;
+  --apple-red-hover: #e02e24;
+
+  --text-main: #0f172a;
+  --text-muted: #475569;
+
+  --apple-glass-bg: rgba(255, 255, 255, 0.65);
+  --apple-glass-border: 1.5px solid rgba(15, 23, 42, 0.16);
+  --apple-glass-shadow: 0 12px 40px rgba(0, 0, 0, 0.03),
+  inset 0 1px 2px rgba(255, 255, 255, 0.7);
+}
+
+.page-container {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+  color: var(--text-main);
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.header-titles h1 {
+  font-size: 1.8rem;
+  font-weight: 850;
+  margin: 0 0 4px 0;
+  letter-spacing: -0.04em;
+  color: var(--text-main);
+}
+
+.header-titles p {
+  color: var(--text-muted);
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+/* Tabs điều hướng */
+.tab-group {
+  display: inline-flex;
+  background-color: rgba(0, 0, 0, 0.06);
+  padding: 3px;
+  border-radius: 9999px;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  backdrop-filter: blur(5px);
+}
+
+.tab-btn {
+  padding: 8px 24px;
+  border: none;
+  background-color: transparent;
+  cursor: pointer;
+  border-radius: 9999px;
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: all 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.active-tab {
+  background-color: #ffffff !important;
+  color: var(--apple-blue) !important;
+  font-weight: 700;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.search-section {
+  display: flex;
+  gap: 10px;
+  flex-grow: 1;
+  max-width: 480px;
+}
+
+/* FIX: Nổi bật viền thanh tìm kiếm nửa hình tròn */
+.search-input {
+  width: 100%;
+  padding: 11px 22px !important;
+  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, 0.8) !important;
+  border: var(--apple-glass-border) !important; /* Áp dụng viền kính nổi bật */
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text-main) !important;
+  outline: none !important;
+  transition: all 0.2s ease-in-out;
+}
+
+.search-input:focus {
+  background: #ffffff !important;
+  border-color: var(--apple-blue) !important;
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.15), inset 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+}
+
+/* FIX: Sửa lỗi trùng chữ màu nền & Hover nút Search */
+.btn-search {
+  padding: 11px 26px !important;
+  border-radius: 9999px !important;
+  background: var(--apple-blue) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  color: #ffffff !important; /* Chữ trắng sắc nét tuyệt đối */
+  font-weight: 700 !important;
+  font-size: 0.95rem;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 113, 227, 0.2);
+  transition: all 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.btn-search:hover:not(:disabled) {
+  background: var(--apple-blue-hover) !important;
+  color: #ffffff !important; /* Giữ chữ trắng khi hover */
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(0, 113, 227, 0.3);
+}
+
+.btn-search:active {
+  transform: scale(0.97) !important;
+}
+
+.table-card {
+  background: var(--apple-glass-bg) !important;
+  border: var(--apple-glass-border) !important;
+  box-shadow: var(--apple-glass-shadow) !important;
+  backdrop-filter: blur(25px) saturate(210%);
+  -webkit-backdrop-filter: blur(25px) saturate(210%);
+  border-radius: 20px !important;
+  overflow: hidden;
+}
+
+.members-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.members-table th {
+  background-color: rgba(0, 0, 0, 0.03);
+  padding: 16px 20px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.members-table td {
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text-main);
+  vertical-align: middle;
+}
+
+.members-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.members-table tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.45);
+}
+
+.font-medium { font-weight: 600; }
+.text-gray { color: var(--text-muted); font-weight: 500; }
+
+/* Badges Capsule iOS */
+.badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 5px 14px !important;
+  border-radius: 9999px !important;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.role-manager { background: rgba(0, 113, 227, 0.1) !important; color: var(--apple-blue); }
+.role-member { background: rgba(0, 0, 0, 0.05) !important; color: var(--text-muted); }
+
+.status-active { background: rgba(52, 199, 89, 0.12) !important; color: rgba(36, 147, 65, 1); }
+.status-inactive { background: rgba(142, 142, 147, 0.12) !important; color: #555; }
+
+/* FIX LỖI ẨN MẤT CHẤM TRÒN STATUS ACTIVE: Ép hiển thị dạng khối */
+.dot {
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 50% !important;
+  display: inline-block !important; /* Buộc thẻ span trống phải mở rộng */
+  flex-shrink: 0 !important;        /* Chống bóp nghẹt diện tích trong flex */
+}
+.status-active .dot { background-color: var(--apple-green) !important; }
+.status-inactive .dot { background-color: #8e8e93 !important; }
+
+/* --- FIX TOÀN DIỆN NÚT TRONG TABLE (NỬA HÌNH TRÒN, CHỮ TRẮNG, CÓ HOVER STATE) --- */
+.btn-action {
+  padding: 7px 20px !important;
+  border: 1px solid transparent !important;
+  border-radius: 9999px !important; /* Khóa cứng nửa hình tròn viên thuốc */
+  font-weight: 700 !important;
+  font-size: 0.85rem;
+  cursor: pointer;
+  min-width: 115px;
+  color: #ffffff !important; /* Ép chữ trắng nổi bật lên */
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  transition: all 0.2s ease-in-out;
+}
+
+.btn-action:active {
+  transform: scale(0.95) !important;
+}
+
+/* Nút kích hoạt xanh lá */
+.btn-activate {
+  background-color: var(--apple-green) !important;
+  color: #ffffff !important;
+}
+.btn-activate:hover {
+  background-color: var(--apple-green-hover) !important;
+  color: #ffffff !important; /* Giữ chữ trắng */
+  box-shadow: 0 4px 14px rgba(52, 199, 89, 0.4);
+}
+
+/* Nút hủy kích hoạt đỏ */
+.btn-deactivate {
+  background-color: var(--apple-red) !important;
+  color: #ffffff !important;
+}
+.btn-deactivate:hover {
+  background-color: var(--apple-red-hover) !important;
+  color: #ffffff !important; /* Giữ chữ trắng */
+  box-shadow: 0 4px 14px rgba(255, 59, 48, 0.4);
+}
+
+.btn-deactivate:disabled {
+  background-color: rgba(0, 0, 0, 0.15) !important;
+  color: rgba(0, 0, 0, 0.4) !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 5rem 2rem;
+  background: rgba(0, 0, 0, 0.01);
+}
+.empty-icon { font-size: 2.5rem; margin-bottom: 12px; opacity: 0.7; }
+.empty-state h3 { font-size: 1.2rem; font-weight: 750; margin: 0 0 6px 0; }
+.empty-state p { color: var(--text-muted); font-weight: 500; margin: 0; }
