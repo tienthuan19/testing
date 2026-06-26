@@ -1,96 +1,141 @@
 .page {
-        display: grid;
-        gap: 1.5rem;
-      }
+  display: grid;
+  gap: 2rem;
+}
 
-      .user-info {
-        padding: 0.5rem 1rem;
-        border-radius: 0.75rem;
-        background: rgba(37, 99, 235, 0.08);
-        border: 1px solid var(--ibom-border);
+/* Đập đi xây lại ô User Info thành thẻ kính mini gọn gàng */
+.user-info {
+  padding: 0.75rem 1.25rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.45) !important;
+  border: 1px solid rgba(255, 255, 255, 0.6) !important;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
 
-        display: inline-flex;
-        flex-direction: column;
-        gap: 0.5rem;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: fit-content;
+  margin-top: 0.5rem;
+}
 
-        width: fit-content;
-      }
+.info-item {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
 
-      .info-item {
-        display: flex;
-        gap: 1rem;
-        align-items: center;
-      }
+.label {
+  font-weight: 700;
+  min-width: 60px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
 
-      .label {
-        font-weight: 600;
-        min-width: 80px;
-        color: var(--ibom-muted);
-      }
+.value {
+  color: var(--text-primary);
+  font-weight: 600;
+}
 
-      .value {
-        color: var(--ibom-text);
-      }
+/* Role Badges kiểu Apple mềm mại, tương phản tốt */
+.role-badge {
+  display: inline-block;
+  padding: 0.3rem 0.8rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
 
-      .role-badge {
-        display: inline-block;
-        padding: 0.25rem 0.75rem;
-        border-radius: 0.5rem;
-        font-size: 0.875rem;
-        font-weight: 600;
-        text-transform: uppercase;
-      }
+.role-admin {
+  background: rgba(255, 59, 48, 0.12) !important;
+  color: rgba(255, 59, 48, 1) !important;
+}
 
-      .role-admin {
-        background: #fee2e2;
-        color: #991b1b;
-      }
+.role-manager {
+  background: rgba(255, 149, 0, 0.12) !important;
+  color: rgba(214, 116, 0, 1) !important;
+}
 
-      .role-manager {
-        background: #fef3c7;
-        color: #92400e;
-      }
+.role-member {
+  background: rgba(52, 199, 89, 0.12) !important;
+  color: rgba(36, 147, 65, 1) !important;
+}
 
-      .role-member {
-        background: #dcfce7;
-        color: #166534;
-      }
+/* --- HỆ THỐNG CARDS LỎNG GLASS SIÊU CẤP --- */
+.cards {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  margin-top: 1rem;
+}
 
-      .cards {
-        display: grid;
-        gap: 1rem;
-        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      }
+.card {
+  padding: 2.2rem 1.8rem;
+  border-radius: 20px !important; /* Bo góc mượt chuẩn Apple */
 
-      .card {
-        padding: 1.5rem;
-        border-radius: 1rem;
-        background: var(--ibom-surface);
-        border: 1px solid var(--ibom-border);
-        cursor: pointer;
-        transition: all 0.3s ease;
-      }
+  /* Đồng bộ công thức vật liệu kính của lớp Page Body chính */
+  background: rgba(255, 255, 255, 0.45) !important;
+  backdrop-filter: var(--glass-blur) !important;
+  -webkit-backdrop-filter: var(--glass-blur) !important;
 
-      .card:hover {
-        background: rgba(148, 163, 184, 0.12);
-        border-color: rgba(148, 163, 184, 0.45);
-        transform: translateY(-2px);
-        box-shadow: var(--ibom-shadow-sm);
-      }
+  /* Viền khúc xạ ánh sáng mảnh ở rìa nút bấm */
+  border: 1px solid rgba(255, 255, 255, 0.7) !important;
 
-      .card h2 {
-        margin-bottom: 0.75rem;
-        color: var(--ibom-text);
-      }
+  /* Đổ bóng kép đa tầng sâu tạo cảm giác nút lơ lửng + Inset viền sáng */
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.02),
+    inset 0 1px 2px rgba(255, 255, 255, 0.6) !important;
 
-      .card p {
-        margin: 0;
-        color: var(--ibom-muted);
-        font-size: 0.95rem;
-      }
+  cursor: pointer;
+  position: relative;
+  transition: all 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+}
 
-      .card-action {
-        margin-top: 1rem;
-        color: var(--ibom-primary);
-        font-weight: 600;
-      }
+/* Hiệu ứng Hover bừng sáng và nhấc khối */
+.card:hover {
+  background: rgba(255, 255, 255, 0.8) !important;
+
+  /* Phát quang nhẹ ánh xanh Apple quanh viền tạo điểm nhấn nổi bật */
+  border-color: rgba(0, 113, 227, 0.45) !important;
+
+  transform: translateY(-5px); /* Đẩy nút cao hẳn lên */
+
+  box-shadow:
+    0 20px 40px rgba(31, 38, 135, 0.06),
+    0 1px 3px rgba(0, 0, 0, 0.02),
+    inset 0 1px 2px rgba(255, 255, 255, 0.9) !important;
+
+  /* Đẩy nhẹ mũi tên của dòng card-action sang phải */
+  .card-action {
+    color: #0056b3 !important;
+    transform: translateX(5px);
+  }
+}
+
+.card h2 {
+  margin: 0 0 0.6rem 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.card p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+/* Nút dẫn link "View →" tinh tế */
+.card-action {
+  display: inline-block;
+  margin-top: 1.5rem !important;
+  color: #0071e3 !important; /* Xanh hoàng gia độc quyền Apple */
+  font-weight: 700;
+  font-size: 0.95rem;
+  transition: all 0.25s cubic-bezier(0.25, 1, 0.5, 1);
+}
