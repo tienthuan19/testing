@@ -35,7 +35,7 @@ export class MemberService {
   }
 
   searchByLanguage(langs: { languageId: number; level: string }[]): Observable<any> {
-    
+
     const params = new HttpParams().set('langs', JSON.stringify(langs));
     return this.http.get<any>(`${this.apiUrl}/search-by-language`, { params });
   }
