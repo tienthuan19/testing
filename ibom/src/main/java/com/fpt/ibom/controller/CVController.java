@@ -25,7 +25,7 @@ import lombok.RequiredArgsConstructor;
 @CrossOrigin(
     origins = {"http://localhost:4200"},
     allowCredentials = "true",
-    exposedHeaders = {"Content-Disposition"}   // ✅ must be array
+    exposedHeaders = {"Content-Disposition"}
 )
 @RequiredArgsConstructor
 
@@ -62,11 +62,11 @@ public class CVController {
         DownloadResponse result = cvService.download(profileId, format, fileNameFormatId);
 
         
-return ResponseEntity.ok()
-    .header(HttpHeaders.CONTENT_DISPOSITION,
-        "attachment; filename=\"" + result.getFileName() + "\"; filename*=UTF-8''" +
-        URLEncoder.encode(result.getFileName(), StandardCharsets.UTF_8))
-    .contentType(resolveContentType(format))
-    .body(result.getFile());
-    }
+    return ResponseEntity.ok()
+        .header(HttpHeaders.CONTENT_DISPOSITION,
+            "attachment; filename=\"" + result.getFileName() + "\"; filename*=UTF-8''" +
+            URLEncoder.encode(result.getFileName(), StandardCharsets.UTF_8))
+        .contentType(resolveContentType(format))
+        .body(result.getFile());
+        }
 }
