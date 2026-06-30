@@ -17,19 +17,25 @@ import { ThemeService } from '../core/services/theme.service'; // Bạn hãy ki�
         <li>
           <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
         </li>
+
+        @if(isAdminOrManager){
         <li>
           <a routerLink="/user-mgmt" routerLinkActive="active">User Management</a>
         </li>
+        }
+
+        @if(isAdminOrManager){
         <li>
           <a routerLink="/members" routerLinkActive="active">Members</a>
         </li>
-        
-        @if (canViewMasterData) {
+        }
+
+        @if (isAdminOrManager) {
           <li>
             <a routerLink="/master-data" routerLinkActive="active">Master Data</a>
           </li>
         }
-        
+
         <li>
           <a routerLink="/profile" routerLinkActive="active">My Profile</a>
         </li>
@@ -44,7 +50,7 @@ import { ThemeService } from '../core/services/theme.service'; // Bạn hãy ki�
         >
           {{ themeLabel }} Mode
         </button>
-        
+
         <button (click)="logout()" class="btn-logout">Logout</button>
       </div>
     </nav>
@@ -133,7 +139,7 @@ import { ThemeService } from '../core/services/theme.service'; // Bạn hãy ki�
         cursor: pointer;
         transition: all 0.2s ease;
       }
-      
+
       .theme-toggle-btn:hover {
         background: rgba(0, 0, 0, 0.1) !important;
       }
@@ -175,7 +181,8 @@ export class NavigationComponent {
       .subscribe(() => this.activePath.set(this.router.url));
   }
 
-  get canViewMasterData(): boolean {
+
+  get isAdminOrManager(): boolean {
     return this.authService.isAdminOrManager();
   }
 
