@@ -260,11 +260,33 @@
 
 /* --- BADGES SYSTEM --- */
 .badge { display: inline-flex; padding: 4px 12px; border-radius: 9999px; font-size: 0.78rem; font-weight: 700; }
-.role-admin { background: rgba(255, 59, 48, 0.12) !important; color: var(--apple-red); }
-.role-manager { background: rgba(255, 149, 0, 0.12) !important; color: #d67400; }
-.role-member { background: rgba(0, 0, 0, 0.05) !important; color: var(--text-muted); }
+.role-admin {
+  background: rgba(255, 59, 48, 0.12) !important;
+  color: rgba(255, 59, 48, 1) !important;
+}
+
+.role-manager {
+  background: rgba(255, 149, 0, 0.12) !important;
+  color: rgba(214, 116, 0, 1) !important;
+}
+
+.role-member {
+  background: rgba(52, 199, 89, 0.12) !important;
+  color: rgba(36, 147, 65, 1) !important;
+}
 
 .profiles-dropdown { display: flex; align-items: center; gap: 12px; margin-top: 1.25rem; }
+/* Role Badges kiểu Apple mềm mại, tương phản tốt */
+.role-badge {
+  display: inline-block;
+  padding: 0.3rem 0.8rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
 
 /* --- MODAL DI ĐỘNG BACKDROP --- */
 .modal-backdrop {
