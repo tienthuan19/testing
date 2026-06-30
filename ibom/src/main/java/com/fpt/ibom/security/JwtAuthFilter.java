@@ -31,7 +31,14 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return request.getRequestURI().startsWith("/api/auth/") || request.getMethod().equals("OPTIONS");
+        String uri = request.getRequestURI();
+        return request.getMethod().equals("OPTIONS")
+                || uri.equals("/api/auth/login")
+                || uri.equals("/api/auth/register")
+                || uri.equals("/api/auth/forgot-password")
+                || uri.equals("/api/auth/reset-password")
+                || uri.equals("/api/auth/refresh-token")
+                || uri.equals("/api/auth/send-verification-code");
     }
 
 

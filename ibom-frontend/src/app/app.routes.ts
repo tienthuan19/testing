@@ -8,18 +8,24 @@ import { MasterDataComponent } from './features/master-data/master-data.componen
 import { ProfileComponent } from './features/profile/profile.component';
 import { NotFoundComponent } from './shared/not-found.component';
 import { AuthGuard } from './core/guards/auth.guard';
+import { RoleGuard } from './core/guards/role.guard';
 import { UserMgmtComponent } from './features/management/user-mgmt.component'; // <--- Import component mới
 
 export const routes: Routes = [
-  { path: '', redirectTo: '/dashboard', pathMatch: 'full' },
+  { path: '', redirectTo: '/login', pathMatch: 'full' },
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },
   { path: 'forgot-password', component: ForgotPasswordComponent },
   { path: 'dashboard', component: DashboardComponent, canActivate: [AuthGuard] },
   { path: 'members', component: MembersComponent, canActivate: [AuthGuard] },
   { path: 'user-mgmt', component: UserMgmtComponent, canActivate: [AuthGuard] },
-  { path: 'master-data', component: MasterDataComponent, canActivate: [AuthGuard] },
+  {
+    path: 'master-data',
+    component: MasterDataComponent,
+    canActivate: [AuthGuard, RoleGuard]
+  },
   { path: 'profile', component: ProfileComponent, canActivate: [AuthGuard] },
+  { path: 'profiles/:profileId', component: ProfileComponent, canActivate: [AuthGuard] },
   { path: '404', component: NotFoundComponent },
   { path: '**', redirectTo: '/404' },
 ];

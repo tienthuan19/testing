@@ -54,10 +54,18 @@ export class AuthService {
   }
 
   private loadCurrentUser(): void {
+    console.log('[AuthService] loadCurrentUser() token=', this.getAuthToken());
     if (this.hasToken()) {
       this.getCurrentUser().subscribe({
-        next: (user) => this._currentUser$.next(user),
-        error: (err) => console.error('Failed to load current user', err),
+        next: (response: any) => {
+          console.log('[AuthService] getCurrentUser() success raw', response);
+          const user = response?.userInfo ?? response;
+          this._currentUser$.next(user);
+        },
+
+        error: (err) => {
+          console.error('[AuthService] getCurrentUser() failed', err);
+        },
       });
     }
   }
@@ -82,7 +90,7 @@ export class AuthService {
     return this._currentUser$.value?.role ?? null;
   }
 
-
+  
   isAdminOrManager(): boolean {
     const role = this.getRole();
     return role === 'ADMIN' || role === 'MANAGER';

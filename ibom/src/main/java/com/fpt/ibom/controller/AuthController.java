@@ -4,8 +4,7 @@ import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,6 +24,7 @@ import com.fpt.ibom.dto.response.RefreshTokenResponse;
 import com.fpt.ibom.dto.response.RegisterResponse;
 import com.fpt.ibom.dto.response.ResetPasswordResponse;
 import com.fpt.ibom.dto.response.UserInfoResponse;
+import com.fpt.ibom.security.CustomUserDetails;
 import com.fpt.ibom.service.interfaces.AuthService;
 
 import jakarta.validation.Valid;
@@ -62,22 +62,27 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<UserInfoResponse> currentUser() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    public ResponseEntity<UserInfoResponse> currentUser(
+            @AuthenticationPrincipal CustomUserDetails user) {
 
-        if (authentication == null || !authentication.isAuthenticated() || authentication.getPrincipal() == null) {
-            return ResponseEntity.ok(null);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
-        Object principal = authentication.getPrincipal();
-        if (principal instanceof org.springframework.security.core.userdetails.User userDetails) {
-            UserInfoResponse userInfo = UserInfoResponse.builder()
-                    .username(userDetails.getUsername())
-                    .build();
-            return ResponseEntity.ok(userInfo);
-        }
+        UserInfoResponse response = UserInfoResponse.builder()
+                .id(user.getUserId())
+                .username(user.getUsername())
+                .email(user.getEmail())
+                .role(
+                        user.getAuthorities().stream()
+                                .findFirst()
+                                .map(a -> a.getAuthority().replace("ROLE_", ""))
+                                .map(UserInfoResponse.Role::valueOf)
+                                .orElse(null)
+                )
+                .build();
 
-        return ResponseEntity.ok(null);
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/reset-password")

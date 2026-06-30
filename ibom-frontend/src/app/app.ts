@@ -34,7 +34,7 @@ export class App {
   }
 
   private updateNavigationVisibility(url: string): void {
-    const authRoutes = ['/login', '/register', '/forgot-password'];
+    const authRoutes = ['/login', '/register', '/forgot-password', '/404'];
     this.showNavigation.set(!authRoutes.some((route) => url.startsWith(route)));
   }
 }

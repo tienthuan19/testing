@@ -8,7 +8,7 @@ import { RouterLink } from '@angular/router';
   template: `
     <section class="page">
       <h1>Page not found</h1>
-      <p>The page you were looking for does not exist.</p>
+      <p>The page you were looking for does not exist <br> Or you don't have the permission to access this page.</p>
       <a routerLink="/dashboard" class="button">Return to dashboard</a>
     </section>
   `,
