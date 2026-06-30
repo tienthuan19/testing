@@ -1,5 +1,5 @@
 /* --- Hệ thống biến Token màu sắc Apple Studio --- */
-.page-container {
+:host {
   --apple-blue: #0071e3;
   --apple-blue-hover: #0077ed;
   --apple-green: #34c759;
@@ -9,7 +9,9 @@
   --text-main: #0f172a;
   --text-muted: #475569;
   --apple-glass-border: 1.5px solid rgba(15, 23, 42, 0.16) !important;
+}
 
+.page-container{
   width: 100%;
   box-sizing: border-box;
   display: flex;
@@ -130,6 +132,7 @@
   color: var(--text-main) !important;
   border: 1px solid rgba(15, 23, 42, 0.16) !important;
 }
+
 .btn-secondary:hover:not(:disabled) {
   background: #ffffff !important;
   border-color: var(--apple-blue) !important;
@@ -274,6 +277,7 @@
   align-items: center;
   justify-content: center;
   z-index: 2000;
+  gap: 1rem;
 }
 
 .modal {
@@ -285,6 +289,7 @@
   backdrop-filter: blur(30px) saturate(190%) !important;
   padding: 2rem !important;
   box-sizing: border-box;
+  gap: 0.5rem;
 }
 
 .modal-title { font-weight: 850; font-size: 1.3rem; margin-bottom: 1.25rem; letter-spacing: -0.03em; }
@@ -302,7 +307,9 @@
   flex-direction: column;
   gap: 0.75rem;
 }
-
+.error-message{
+  color: var(--apple-red);
+}
 .toast {
   padding: 1rem 1.5rem;
   border-radius: 14px;

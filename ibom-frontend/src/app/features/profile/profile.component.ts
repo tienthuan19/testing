@@ -203,7 +203,19 @@ export class ProfileComponent implements OnInit, OnDestroy {
     });
   }
 
+  minDate!: string;
+  maxDate!: string;
+
   ngOnInit(): void {
+
+    const today = new Date();
+
+    const min = new Date(today);
+    min.setFullYear(today.getFullYear() - 100);
+
+    const max = new Date(today);
+    max.setFullYear(today.getFullYear() + 100);
+
     this.authService.currentUser$
       .pipe(takeUntil(this.destroy$))
       .subscribe((user) => {
@@ -774,13 +786,13 @@ export class ProfileComponent implements OnInit, OnDestroy {
     if (!item) return;
 
     const educationId = item.id ?? item.eduId ?? item.educationId ?? item.educationID ?? null;
-
+    console.log(item);
     this.educationForm.patchValue({
       id: educationId,
       schoolname: item.schoolname ?? '',
       degree: item.degree ?? '',
       fieldOfStudy: item.fieldOfStudy ?? '',
-      isCompleted: item.isCompleted ?? false,
+      isCompleted: Boolean(item.completed),
       startDate: item.startDate ? String(item.startDate).slice(0, 10) : '',
       endDate: item.endDate ? String(item.endDate).slice(0, 10) : '',
     });
@@ -1355,8 +1367,6 @@ export class ProfileComponent implements OnInit, OnDestroy {
     this.projectSaveSuccess.set('');
     this.editingProject.set(item); // ✅ IMPORTANT
 
-
-
     const existingLangRelations = (item.programmingLanguages ?? [])
       .map((x: any) => ({
         relationId: Number(x.id), // ✅ for DELETE
@@ -1459,7 +1469,6 @@ saveProject(): void {
 
         const existingProject = this.editingProject();
 
-        // ✅ Build relation objects
         const existingLangRelations = (existingProject?.programmingLanguages ?? [])
           .map((x: any) => ({
             relationId: Number(x.id),
@@ -1474,7 +1483,6 @@ saveProject(): void {
           }))
           .filter((x: { relationId: number; masterId: number }) => x.masterId > 0);
 
-        // ✅ Compute diff
         const langToCreate = languageIds.filter(
           id => !existingLangRelations.some((x: { relationId: number; masterId: number }) => x.masterId === id)
         );

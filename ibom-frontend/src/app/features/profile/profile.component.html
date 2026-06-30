@@ -454,7 +454,7 @@
         </div>
         <div class="form-group">
           <label>Date obtained</label>
-          <input type="date" formControlName="issueDate" />
+          <input type="date" formControlName="issueDate" [min]="minDate" [max]="maxDate" />
         </div>
         <div class="modal-actions" style="justify-content:flex-start;">
           <button type="submit" class="btn-primary" [disabled]="certificateSaveLoading()">

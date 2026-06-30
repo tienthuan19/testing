@@ -294,10 +294,18 @@ public class ProfileServiceImpl implements ProfileService {
             throw new BadRequestException("End date must be after start date");
         }
 
-        if (request.getStartDate().isAfter(LocalDate.now())){
-            throw new BadRequestException("Start date must not be in the future");
+        if (request.getEndDate() != null && request.getEndDate().isAfter(LocalDate.now())) {
+            throw new BadRequestException("End date can not be in the future.");
         }
-
+        if (request.getStartDate().isAfter(LocalDate.now())) {
+            throw new BadRequestException("Start date can not be in the future.");
+        }
+        if (request.getEndDate() != null && request.getEndDate().isBefore(LocalDate.now().minusYears(100))) {
+            throw new BadRequestException("End date can not be too far in the past.");
+        }
+        if (request.getStartDate().isBefore(LocalDate.now().minusYears(100))) {
+            throw new BadRequestException("Start date can not be too far in the past.");
+        }
         Education education = Education.builder()
                     .profile(profile)
                     .schoolName(request.getSchoolName())
@@ -332,17 +340,27 @@ public class ProfileServiceImpl implements ProfileService {
         if (!education.getProfile().getId().equals(profileId)) {
             throw new BadRequestException("Education does not belong to this profile");
         }
-
         // 3. Business validation
         if (request.getIsCompleted() && request.getEndDate() == null) {
             throw new BadRequestException("End date is required when completed");
         }
-
         if (request.getEndDate() != null &&
             request.getEndDate().isBefore(request.getStartDate())) {
             throw new BadRequestException("End date must be after start date");
         }
-
+        if (request.getEndDate() != null && request.getEndDate().isAfter(LocalDate.now())) {
+            throw new BadRequestException("End date can not be in the future.");
+        }
+        if (request.getStartDate().isAfter(LocalDate.now())) {
+            throw new BadRequestException("Start date can not be in the future.");
+        }
+        if (request.getEndDate() != null && request.getEndDate().isBefore(LocalDate.now().minusYears(100))) {
+            throw new BadRequestException("End date can not be too far in the past.");
+        }
+        if (request.getStartDate().isBefore(LocalDate.now().minusYears(100))) {
+            throw new BadRequestException("Start date can not be too far in the past.");
+        }
+        
         // 4. Update fields
         education.setSchoolName(request.getSchoolName());
         education.setDegree(request.getDegree());
@@ -391,7 +409,10 @@ public class ProfileServiceImpl implements ProfileService {
                 .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
 
         if (request.getIssueDate().isAfter(LocalDate.now())) {
-            throw new BadRequestException("Issue date invalid");
+            throw new BadRequestException("Date can not be in the future");
+        }
+        else if (request.getIssueDate().isBefore(LocalDate.now().minusYears(100))){
+            throw new BadRequestException("Date can not be too far in the past");
         }
         
         Certificate cert = Certificate.builder()
@@ -422,7 +443,10 @@ public class ProfileServiceImpl implements ProfileService {
         }
         
         if (request.getIssueDate().isAfter(LocalDate.now())) {
-            throw new BadRequestException("Issue date is required when education is completed");
+            throw new BadRequestException("Issue date can not be in the future");
+        }
+        else if (request.getIssueDate().isBefore(LocalDate.now().minusYears(100))){
+            throw new BadRequestException("Date can not be too far in the past");
         }
         profile.setHasPreviewed(false);
         cert.setName(request.getName());
@@ -460,9 +484,21 @@ public class ProfileServiceImpl implements ProfileService {
                 .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
 
         if (request.getEndDate() != null && request.getEndDate().isBefore(request.getStartDate())) {
-            throw new BadRequestException("End date must be after start date");
+            throw new BadRequestException("End date must be after start date.");
         }
-
+        if (request.getEndDate() != null && request.getEndDate().isAfter(LocalDate.now())) {
+            throw new BadRequestException("End date can not be in the future.");
+        }
+        if (request.getStartDate().isAfter(LocalDate.now())) {
+            throw new BadRequestException("Start date can not be in the future.");
+        }
+        if (request.getEndDate() != null && request.getEndDate().isBefore(LocalDate.now().minusYears(100))) {
+            throw new BadRequestException("End date can not be too far in the past.");
+        }
+        if (request.getStartDate().isBefore(LocalDate.now().minusYears(100))) {
+            throw new BadRequestException("Start date can not be too far in the past.");
+        }
+    
         profile.setHasPreviewed(false);
         com.fpt.ibom.entity.Project project = new com.fpt.ibom.entity.Project();
         project.setProfile(profile);
@@ -521,7 +557,18 @@ public class ProfileServiceImpl implements ProfileService {
         if (request.getStartDate() != null && request.getEndDate() != null && request.getEndDate().isBefore(request.getStartDate())) {
             throw new BadRequestException("End date must be after start date");
         }
-
+        if (request.getEndDate() != null && request.getEndDate().isAfter(LocalDate.now())) {
+            throw new BadRequestException("End date can not be in the future.");
+        }
+        if (request.getStartDate().isAfter(LocalDate.now())) {
+            throw new BadRequestException("Start date can not be in the future.");
+        }
+        if (request.getEndDate() != null && request.getEndDate().isBefore(LocalDate.now().minusYears(100))) {
+            throw new BadRequestException("End date can not be too far in the past.");
+        }
+        if (request.getStartDate().isBefore(LocalDate.now().minusYears(100))) {
+            throw new BadRequestException("Start date can not be too far in the past.");
+        }
         if (request.getDescription() != null)
             project.setDescription(request.getDescription());
         if (request.getIsCompleted() != null)
@@ -615,6 +662,7 @@ public class ProfileServiceImpl implements ProfileService {
         if (exists) {
             throw new BadRequestException("Programming language already added to project");
         }
+        
     
         ProjectProgrammingLanguages entity = ProjectProgrammingLanguages.builder()
             .project(project)
