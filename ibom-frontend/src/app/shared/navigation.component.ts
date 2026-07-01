@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../core/services/auth.service';
-import { ThemeService } from '../core/services/theme.service'; // Bạn hãy kiểm tra lại đường dẫn này cho đúng với project
+import { ThemeService } from '../core/services/theme.service';
 
 @Component({
   selector: 'app-navigation',
@@ -10,6 +10,7 @@ import { ThemeService } from '../core/services/theme.service'; // Bạn hãy ki�
   imports: [RouterLink, RouterLinkActive],
   template: `
     <nav class="sidebar">
+      <img class="logo" src="/img/logo.png" alt="Logo" />
       <div class="sidebar-header">
         <h2>iBOM</h2>
       </div>
@@ -82,6 +83,21 @@ import { ThemeService } from '../core/services/theme.service'; // Bạn hãy ki�
         margin: 0 0 2rem 0;
         padding-left: 0.8rem;
         letter-spacing: -0.04em;
+      }
+
+      .sidebar-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding-left: 0.8rem;
+        margin-bottom: 2rem;
+      }
+
+      .logo {
+        align-items: center;
+        width: 10rem;
+        height: 10rem;
+        object-fit: contain;
       }
 
       .nav-links {

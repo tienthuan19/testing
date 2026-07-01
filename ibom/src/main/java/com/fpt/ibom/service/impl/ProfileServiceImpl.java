@@ -106,7 +106,12 @@ public class ProfileServiceImpl implements ProfileService {
         this.projectToolsRepository = projectToolsRepository;
     }
 
+    private boolean canAccessProfile(User currentUser, Profile profile){
+        return profile.getUser().getId().equals(currentUser.getId())
+                    || currentUser.getRole() == User.Role.ADMIN
+                    || currentUser.getRole() == User.Role.MANAGER;
 
+    }
 
     @Override
     public ViewProfileResponse getProfileById(java.util.UUID id) {
@@ -126,10 +131,11 @@ public class ProfileServiceImpl implements ProfileService {
             username = principal.toString();
         }
 
-        User user = userRepository.findByUsername(username)
+        User currentUser = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalStateException("User not found"));
 
-        if (!profile.getUser().getId().equals(user.getId())) {
+        
+        if (!canAccessProfile(currentUser, profile)) {
             throw new org.springframework.security.access.AccessDeniedException("You do not have permission to access this profile");
         }
 
@@ -154,10 +160,10 @@ public class ProfileServiceImpl implements ProfileService {
             username = principal.toString();
         }
 
-        User user = userRepository.findByUsername(username)
+        User currentUser = userRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalStateException("User not found"));
 
-        if (!profile.getUser().getId().equals(user.getId())) {
+        if (!canAccessProfile(currentUser, profile)) {
             throw new AccessDeniedException("You do not have permission to access this profile");
         }
 
@@ -195,7 +201,7 @@ public class ProfileServiceImpl implements ProfileService {
 
         String username = resolveUsername(authentication);
         if (username == null || username.isBlank()) {
-            return CreateProfileResponse.builder().message("Please enter Profile Name.").build();
+            return CreateProfileResponse.builder().message("User authentication failed.").build();
         }
 
         User user = userRepository.findByUsername(username)

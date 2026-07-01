@@ -246,20 +246,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
   }
 
   private loadProfileFromUrl(profileId: string): void {
-    if (this.userProfiles().length === 0) {
-      setTimeout(() => this.loadProfileFromUrl(profileId), 100);
-      return;
-    }
-
-    const profile = this.userProfiles().find((p) => p.id === profileId);
-    if (!profile) {
-      this.toastService.show('Profile not found', 'error');
-      this.router.navigate(['/']);
-      return;
-    }
-
     this.currentProfileId.set(profileId);
-    this.currentProfileName.set(profile.profilename || profile.name || '');
     this.loadProfileSections();
   }
 
