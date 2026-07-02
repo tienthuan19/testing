@@ -38,14 +38,14 @@ import { AsyncPipe } from '@angular/common';
       </ul>
 
       <div class="sidebar-footer">
-        <button
-          type="button"
-          class="theme-toggle-btn"
-          (click)="toggleTheme()"
-          aria-label="Toggle theme"
-        >
-          {{ themeLabel }} Mode
-        </button>
+<!--        <button-->
+<!--          type="button"-->
+<!--          class="theme-toggle-btn"-->
+<!--          (click)="toggleTheme()"-->
+<!--          aria-label="Toggle theme"-->
+<!--        >-->
+<!--          {{ themeLabel }} Mode-->
+<!--        </button>-->
 
         <button (click)="logout()" class="btn-logout">Logout</button>
       </div>
@@ -169,8 +169,6 @@ export class NavigationComponent {
 
   protected readonly activePath = signal('');
 
-  // ĐÃ XÓA: currentUserSignal và isAdminOrManager computed vì không cần thiết nữa
-
   constructor() {
     this.activePath.set(this.router.url);
 
@@ -179,9 +177,9 @@ export class NavigationComponent {
       .subscribe(() => this.activePath.set(this.router.url));
   }
 
-  get themeLabel(): string {
-    return this.themeService.getTheme() === 'dark' ? '☀️ Light' : '🌙 Dark';
-  }
+  // get themeLabel(): string {
+  //   return this.themeService.getTheme() === 'dark' ? '☀️ Light' : '🌙 Dark';
+  // }
 
   toggleTheme(): void {
     this.themeService.toggleTheme();

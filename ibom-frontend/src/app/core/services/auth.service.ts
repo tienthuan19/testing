@@ -65,7 +65,6 @@ export class AuthService {
   private loadCurrentUser(): void {
     console.log('[AuthService] loadCurrentUser() token=', this.getAuthToken());
     if (this.hasToken()) {
-      // Chỉ cần subscribe thôi, việc next() đã xử lý an toàn trong tap() của getCurrentUser
       this.getCurrentUser().subscribe({
         error: (err) => {
           console.error('[AuthService] getCurrentUser() failed', err);
@@ -92,13 +91,11 @@ export class AuthService {
     return this._currentUser$.value?.role ?? null;
   }
 
-  // Giữ lại hàm đồng bộ cho DashboardComponent gọi không lỗi
   isAdminOrManager(): boolean {
     const role = this.getRole();
     return role === 'ADMIN' || role === 'MANAGER';
   }
 
-  // Luồng dữ liệu kiểm tra quyền bất đồng bộ (Reactive) chống Flickering/mất tab khi reload
   get isAdminOrManager$(): Observable<boolean> {
     return this._currentUser$.pipe(
       map((user: UserInfoResponse | null) => user?.role === 'ADMIN' || user?.role === 'MANAGER')
@@ -151,7 +148,7 @@ export class AuthService {
   private clearSession(): void {
     localStorage.removeItem('auth_token');
     localStorage.removeItem('refresh_token');
-    localStorage.removeItem('user_info'); // Xóa user_info
+    localStorage.removeItem('user_info');
     this._authenticated$.next(false);
     this._currentUser$.next(null);
   }
@@ -159,7 +156,6 @@ export class AuthService {
   getCurrentUser(): Observable<UserInfoResponse> {
     return this.http.get<any>(`${this.apiUrl}/me`).pipe(
       tap((response: any) => {
-        // Bóc tách an toàn: Kiểm tra nếu API trả về bọc trong 'data' hoặc 'userInfo'
         let userInfo = response;
         if (response?.data) {
           userInfo = response.data;
@@ -239,7 +235,6 @@ export class AuthService {
       localStorage.setItem('refresh_token', response.refreshToken);
     }
     if (response.userInfo) {
-      // Lưu thông tin userInfo xuống localStorage
       localStorage.setItem('user_info', JSON.stringify(response.userInfo));
       this._currentUser$.next(response.userInfo);
     }
