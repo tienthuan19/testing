@@ -2,12 +2,14 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../core/services/auth.service';
-import { ThemeService } from '../core/services/theme.service'; // Bạn hãy kiểm tra lại đường dẫn này cho đúng với project
+import { ThemeService } from '../core/services/theme.service';
+// Quan trọng: Import AsyncPipe
+import { AsyncPipe } from '@angular/common';
 
 @Component({
   selector: 'app-navigation',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, AsyncPipe], // Thêm AsyncPipe vào đây
   template: `
     <nav class="sidebar">
       <div class="sidebar-header">
@@ -18,19 +20,13 @@ import { ThemeService } from '../core/services/theme.service'; // Bạn hãy ki�
           <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
         </li>
 
-        @if(isAdminOrManager){
-        <li>
-          <a routerLink="/user-mgmt" routerLinkActive="active">User Management</a>
-        </li>
-        }
-
-        @if(isAdminOrManager){
-        <li>
-          <a routerLink="/members" routerLinkActive="active">Members</a>
-        </li>
-        }
-
-        @if (isAdminOrManager) {
+        @if (authService.isAdminOrManager$ | async) {
+          <li>
+            <a routerLink="/user-mgmt" routerLinkActive="active">User Management</a>
+          </li>
+          <li>
+            <a routerLink="/members" routerLinkActive="active">Members</a>
+          </li>
           <li>
             <a routerLink="/master-data" routerLinkActive="active">Master Data</a>
           </li>
@@ -169,9 +165,11 @@ import { ThemeService } from '../core/services/theme.service'; // Bạn hãy ki�
 export class NavigationComponent {
   private readonly themeService = inject(ThemeService);
   private readonly router = inject(Router);
-  private readonly authService = inject(AuthService);
+  public readonly authService = inject(AuthService);
 
   protected readonly activePath = signal('');
+
+  // ĐÃ XÓA: currentUserSignal và isAdminOrManager computed vì không cần thiết nữa
 
   constructor() {
     this.activePath.set(this.router.url);
@@ -179,11 +177,6 @@ export class NavigationComponent {
     this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
       .subscribe(() => this.activePath.set(this.router.url));
-  }
-
-
-  get isAdminOrManager(): boolean {
-    return this.authService.isAdminOrManager();
   }
 
   get themeLabel(): string {

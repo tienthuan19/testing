@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { BehaviorSubject, Observable, throwError } from 'rxjs';
-import { tap, catchError } from 'rxjs/operators';
+import { tap, catchError, map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import {
   LoginRequest,
@@ -24,7 +24,7 @@ import {
 })
 export class AuthService {
   private readonly _authenticated$ = new BehaviorSubject<boolean>(this.hasToken());
-  private readonly _currentUser$ = new BehaviorSubject<UserInfoResponse | null>(null);
+  private readonly _currentUser$ = new BehaviorSubject<UserInfoResponse | null>(this.getSavedUser());
   private readonly apiUrl = `${environment.apiUrl}/auth`;
 
   constructor(private readonly http: HttpClient, private readonly router: Router) {
@@ -48,6 +48,15 @@ export class AuthService {
     return this._currentUser$.value;
   }
 
+  private getSavedUser(): UserInfoResponse | null {
+    const saved = localStorage.getItem('user_info');
+    try {
+      return saved ? JSON.parse(saved) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   // Private Helpers
   private hasToken(): boolean {
     return !!localStorage.getItem('auth_token');
@@ -56,13 +65,8 @@ export class AuthService {
   private loadCurrentUser(): void {
     console.log('[AuthService] loadCurrentUser() token=', this.getAuthToken());
     if (this.hasToken()) {
+      // Chỉ cần subscribe thôi, việc next() đã xử lý an toàn trong tap() của getCurrentUser
       this.getCurrentUser().subscribe({
-        next: (response: any) => {
-          console.log('[AuthService] getCurrentUser() success raw', response);
-          const user = response?.userInfo ?? response;
-          this._currentUser$.next(user);
-        },
-
         error: (err) => {
           console.error('[AuthService] getCurrentUser() failed', err);
         },
@@ -70,7 +74,7 @@ export class AuthService {
     }
   }
 
-  // Authentication Methods//api/auth
+  // Authentication Methods
   login(email: string, password: string): Observable<LoginResponse> {
     const loginRequest: LoginRequest = { email, password };
     return this.http.post<LoginResponse>(`${this.apiUrl}/login`, loginRequest).pipe(
@@ -84,18 +88,22 @@ export class AuthService {
     );
   }
 
-
-
   getRole(): UserInfoResponse['role'] | null {
     return this._currentUser$.value?.role ?? null;
   }
 
-  
+  // Giữ lại hàm đồng bộ cho DashboardComponent gọi không lỗi
   isAdminOrManager(): boolean {
     const role = this.getRole();
     return role === 'ADMIN' || role === 'MANAGER';
   }
 
+  // Luồng dữ liệu kiểm tra quyền bất đồng bộ (Reactive) chống Flickering/mất tab khi reload
+  get isAdminOrManager$(): Observable<boolean> {
+    return this._currentUser$.pipe(
+      map((user: UserInfoResponse | null) => user?.role === 'ADMIN' || user?.role === 'MANAGER')
+    );
+  }
 
   register(
     email: string,
@@ -122,7 +130,6 @@ export class AuthService {
       );
   }
 
-
   logout(): void {
     const refreshToken = this.getRefreshToken();
     const request: LogoutRequest = { refreshToken };
@@ -144,14 +151,25 @@ export class AuthService {
   private clearSession(): void {
     localStorage.removeItem('auth_token');
     localStorage.removeItem('refresh_token');
+    localStorage.removeItem('user_info'); // Xóa user_info
     this._authenticated$.next(false);
     this._currentUser$.next(null);
   }
 
   getCurrentUser(): Observable<UserInfoResponse> {
-    return this.http.get<UserInfoResponse>(`${this.apiUrl}/me`).pipe(
-      tap((user) => {
-        this._currentUser$.next(user);
+    return this.http.get<any>(`${this.apiUrl}/me`).pipe(
+      tap((response: any) => {
+        // Bóc tách an toàn: Kiểm tra nếu API trả về bọc trong 'data' hoặc 'userInfo'
+        let userInfo = response;
+        if (response?.data) {
+          userInfo = response.data;
+        } else if (response?.userInfo) {
+          userInfo = response.userInfo;
+        }
+        if (userInfo && userInfo.role) {
+          localStorage.setItem('user_info', JSON.stringify(userInfo));
+          this._currentUser$.next(userInfo);
+        }
       }),
       catchError((error) => {
         console.error('Failed to get current user', error);
@@ -212,7 +230,6 @@ export class AuthService {
       );
   }
 
-  // Helper Methods
   private handleAuthResponse(response: LoginResponse): void {
     if (response.accessToken) {
       localStorage.setItem('auth_token', response.accessToken);
@@ -222,6 +239,8 @@ export class AuthService {
       localStorage.setItem('refresh_token', response.refreshToken);
     }
     if (response.userInfo) {
+      // Lưu thông tin userInfo xuống localStorage
+      localStorage.setItem('user_info', JSON.stringify(response.userInfo));
       this._currentUser$.next(response.userInfo);
     }
   }
