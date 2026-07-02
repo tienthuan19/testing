@@ -36,7 +36,6 @@ export class AuthInterceptor implements HttpInterceptor {
       request.url.includes(endpoint)
     );
 
-    // Attach JWT cho mọi API ngoại trừ các API public
     if (token && !isPublicEndpoint) {
       request = this.addToken(request, token);
     }

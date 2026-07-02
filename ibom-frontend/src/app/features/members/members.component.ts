@@ -134,12 +134,24 @@ export class MembersComponent implements OnInit, OnDestroy {
     }
   }
 
-  viewProfile(event: Event): void {
+  viewProfile(event: Event, member: UserAccount): void {
     const profileId = (event.target as HTMLSelectElement).value;
 
-    if (profileId) {
-      this.router.navigate(['/profiles', profileId]);
-    }
+    const url = this.router.createUrlTree(
+        ['/memberprofiles', profileId],
+        {
+          queryParams: {
+            username: member.name,
+            email: member.email,
+            role: member.role
+          }
+        }
+      );
+
+    window.open(
+      this.router.serializeUrl(url),
+      '_blank'
+    );
   }
 
   onAddMember(): void {

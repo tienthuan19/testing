@@ -5,11 +5,17 @@
 </div>
 
 <section class="page">
+  @if(!isMemberProfileView()){
   <h1>Profile</h1>
   <p>Manage your profile information and preferences.</p>
-
+  }
   <div class="profile-section">
+    @if(!isMemberProfileView()){
     <h2>User Information</h2>
+    } @else {
+      <h2>You are accessing the profile of:</h2>
+    }
+
     <div class="info-card" *ngIf="currentUser()">
       <div class="info-row">
         <span class="label">Username:</span>
@@ -33,6 +39,7 @@
     </div>
   </div>
 
+  @if(!isMemberProfileView()){
   <div class="profile-section">
     <h2>Create New Profile</h2>
     <button type="button" class="btn-primary" (click)="openCreateOptions()">
@@ -51,6 +58,7 @@
       </div>
     </div>
   </div>
+  }
   <div class="modal-backdrop" *ngIf="deleteItemConfirmOpen()">
   <div class="modal">
     <h3>Delete {{ deleteItemType() }}</h3>
@@ -226,9 +234,11 @@
     <div *ngIf="isLoadingProfiles()" class="loading">
       Loading profiles...
     </div>
+    @if (!isMemberProfileView()){
     <div *ngIf="!isLoadingProfiles() && userProfiles().length === 0" class="info-card">
       <p class="message">No profiles created yet.</p>
     </div>
+  }
     <div *ngIf="!isLoadingProfiles() && userProfiles().length > 0" class="profiles-dropdown">
       <label for="profileSelect" class="label">Select Profile:</label>
       <select id="profileSelect" class="dropdown" [value]="currentProfileId()" (click)="onProfileChange($event)">

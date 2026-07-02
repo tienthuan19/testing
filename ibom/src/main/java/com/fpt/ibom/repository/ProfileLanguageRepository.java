@@ -10,6 +10,7 @@ import com.fpt.ibom.entity.ProfileLanguage;
 
 @Repository
 public interface ProfileLanguageRepository extends JpaRepository<ProfileLanguage, Long> {
+    Optional<ProfileLanguage> findByProfileId(UUID profileId);
     Optional<ProfileLanguage> findByProfileIdAndId(UUID profileId, Long id);
 }
 

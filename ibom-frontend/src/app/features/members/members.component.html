@@ -141,7 +141,7 @@
         <select
             class="dropdown"
             *ngIf="member.profiles?.length"
-            (change)="viewProfile($event)">
+            (change)="viewProfile($event, member)">
 
             <option value="" selected disabled>
               Select Profile

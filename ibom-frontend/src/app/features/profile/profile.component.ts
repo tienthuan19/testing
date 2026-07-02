@@ -45,6 +45,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
   userProfiles = signal<any[]>([]);
   currentProfileId = signal<string | null>(null);
   currentProfileName = signal<string>('');
+  isMemberProfileView = signal(false);
 
   educationForm!: FormGroup;
   educationFormOpen = signal(false);
@@ -208,6 +209,10 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
 
+    this.isMemberProfileView.set(
+      this.router.url.startsWith('/memberprofiles')
+    );
+
     const today = new Date();
 
     const min = new Date(today);
@@ -216,33 +221,63 @@ export class ProfileComponent implements OnInit, OnDestroy {
     const max = new Date(today);
     max.setFullYear(today.getFullYear() + 100);
 
-    this.authService.currentUser$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((user) => {
-        if (user) {
-          this.currentUser.set(user);
-          this.loadUserProfiles();
-        }
-      });
+    if (this.isMemberProfileView()) {
 
-    if (!this.currentUser()) {
-      this.authService.getCurrentUser().subscribe({
-        next: (user) => {
-          this.currentUser.set(user);
-          this.loadUserProfiles();
-        },
-        error: (err) => console.error('Failed to load user:', err),
-      });
+      this.activatedRoute.queryParams
+        .pipe(takeUntil(this.destroy$))
+        .subscribe(params => {
+
+          this.currentUser.set({
+            username: params['username'],
+            email: params['email'],
+            role: params['role']
+          } as UserInfoResponse);
+
+        });
+
     } else {
-      this.loadUserProfiles();
+
+      this.authService.currentUser$
+        .pipe(takeUntil(this.destroy$))
+        .subscribe(user => {
+
+          if (user) {
+            this.currentUser.set(user);
+            this.loadUserProfiles();
+          }
+
+        });
+
+      if (!this.currentUser()) {
+
+        this.authService.getCurrentUser().subscribe({
+          next: (user) => {
+            this.currentUser.set(user);
+            this.loadUserProfiles();
+          },
+          error: (err) =>
+            console.error('Failed to load user:', err),
+        });
+
+      } else {
+
+        this.loadUserProfiles();
+
+      }
+
     }
 
-    this.activatedRoute.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
-      const profileId = params.get('profileId');
-      if (profileId) {
-        this.loadProfileFromUrl(profileId);
-      }
-    });
+    this.activatedRoute.paramMap
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(params => {
+
+        const profileId = params.get('profileId');
+
+        if (profileId) {
+          this.loadProfileFromUrl(profileId);
+        }
+
+      });
   }
 
   private loadProfileFromUrl(profileId: string): void {
