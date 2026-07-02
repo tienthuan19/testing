@@ -1,28 +1,29 @@
 package com.fpt.ibom.service.impl;
 
-import com.fpt.ibom.dto.request.SearchLanguageRequest;
-import com.fpt.ibom.dto.request.SearchSkillRequest;
-import com.fpt.ibom.repository.UserRepository;
-import jakarta.transaction.Transactional;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import java.util.Collections;
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
-import lombok.RequiredArgsConstructor;
-import com.fpt.ibom.exception.BadRequestException;
-import com.fpt.ibom.repository.UserMgmtRepository;
-import com.fpt.ibom.security.CustomUserDetails;
-import com.fpt.ibom.service.interfaces.UserMgmtService;
+import com.fpt.ibom.dto.request.SearchLanguageRequest;
+import com.fpt.ibom.dto.request.SearchSkillRequest;
 import com.fpt.ibom.dto.response.usermgnt.ChangeAccountStatusResponse;
+import com.fpt.ibom.dto.response.usermgnt.ProfileResponse;
 import com.fpt.ibom.dto.response.usermgnt.UserAccountListResponse;
 import com.fpt.ibom.entity.User;
+import com.fpt.ibom.exception.BadRequestException;
+import com.fpt.ibom.repository.ProfileRepository;
+import com.fpt.ibom.repository.UserMgmtRepository;
+import com.fpt.ibom.repository.UserRepository;
+import com.fpt.ibom.security.CustomUserDetails;
+import com.fpt.ibom.service.interfaces.UserMgmtService;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -30,6 +31,30 @@ import lombok.RequiredArgsConstructor;
 public class UserMgmtServiceImpl implements UserMgmtService {
     private final UserMgmtRepository userMgmtRepository;
     private final UserRepository userRepository;
+    private final ProfileRepository profileRepository;
+    
+    //Built-in Mapper
+    private UserAccountListResponse mapToResponse(User user) {
+        List<ProfileResponse> profiles = user.getProfiles()
+                .stream()
+                .map(profile -> ProfileResponse.builder()
+                        .profileId(profile.getId())
+                        .profileName(profile.getProfilename())
+                        .build())
+                .toList();
+        
+            return UserAccountListResponse.builder()
+                    .id(user.getId())
+                    .name(user.getUsername())
+                    .email(user.getEmail())
+                    .role(user.getRole())
+                    .isActive(user.getIsActive())
+                    .profiles(profiles)
+                    .build();
+    }
+
+
+
 
     @Override
     public List<UserAccountListResponse> getUserAccountList(String role, String search) {
@@ -43,20 +68,12 @@ public class UserMgmtServiceImpl implements UserMgmtService {
         if (search == null || search.trim().isEmpty()) {
             return userMgmtRepository.findByRole(userRole)
                     .stream()
-                    .map(user -> new UserAccountListResponse(user.getId(),
-                            user.getUsername(),
-                            user.getEmail(),
-                            user.getRole(),
-                            user.getIsActive()))
+                    .map(this::mapToResponse)
                     .toList();
         } else {
             return userMgmtRepository.findByRoleAndUsernameContainingIgnoreCase(userRole, search.trim())
                     .stream()
-                    .map(user -> new UserAccountListResponse(user.getId(),
-                            user.getUsername(),
-                            user.getEmail(),
-                            user.getRole(),
-                            user.getIsActive()))
+                    .map(this::mapToResponse)
                     .toList();
         }
     }
@@ -127,12 +144,6 @@ public class UserMgmtServiceImpl implements UserMgmtService {
 
         Page<User> userPage = userRepository.findByRole(User.Role.MEMBER, pageable);
 
-        return userPage.map(user -> new UserAccountListResponse(
-                user.getId(),
-                user.getUsername(),
-                user.getEmail(),
-                user.getRole(),
-                user.getIsActive()
-        ));
+        return userPage.map(this::mapToResponse);
     }
 }

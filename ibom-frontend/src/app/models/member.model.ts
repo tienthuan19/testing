@@ -56,12 +56,20 @@ export interface PaginatedResponse<T> {
   number?: number;
 }
 
+
+export interface ProfileResponse {
+  profileId: string;
+  profileName: string;
+}
+
+
 export interface UserAccount {
   id: string;
   name: string;
   email: string;
   role: string;
   isActive: boolean;
+  profiles?: ProfileResponse[];
 }
 
 export interface MemberProfile {

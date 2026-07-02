@@ -119,43 +119,45 @@
       </thead>
       <tbody>
       <tr *ngFor="let member of members()">
-        <td class="font-medium">{{ member['name'] || member.username }}</td>
+        <td class="font-medium">{{ member['name'] || member.name }}</td>
         <td class="text-gray">{{ member.email }}</td>
         <td>
           <span class="badge" [class]="'role-' + (member.role || 'member').toLowerCase()">
             {{ member.role || 'MEMBER' }}
           </span>
         </td>
+
         <td>
-          <span class="status-badge" [class]="(member['isActive'] || member.status === 'ACTIVE') ? 'status-active' : 'status-inactive'">
-            <span class="dot"></span>
-            {{ (member['isActive'] || member.status === 'ACTIVE') ? 'ACTIVE' : 'INACTIVE' }}
-          </span>
-        </td>
+            <span
+              class="status-badge"
+              [class]="member.isActive ? 'status-active' : 'status-inactive'">
+              <span class="dot"></span>
+              {{ member.isActive ? 'ACTIVE' : 'INACTIVE' }}
+            </span>
+          </td>
+
         <td>
-          <select
+
+        <select
             class="dropdown"
-            *ngIf="member['profiles']?.length"
+            *ngIf="member.profiles?.length"
             (change)="viewProfile($event)">
 
-            <option value="">
+            <option value="" selected disabled>
               Select Profile
             </option>
 
             <option
-              *ngFor="let profile of member['profiles']"
-              [value]="profile.id"
-              [attr.title]="profile.profilename">
-
-              {{ profile.profilename }}
-
+              *ngFor="let profile of member.profiles"
+              [value]="profile.profileId">
+              {{ profile.profileName }}
             </option>
-
           </select>
 
-          <span *ngIf="!member['profiles']?.length">
-            No Profiles
+          <span *ngIf="!member.profiles?.length" class="text-gray">
+            No profiles
           </span>
+
         </td>
       </tr>
       </tbody>
