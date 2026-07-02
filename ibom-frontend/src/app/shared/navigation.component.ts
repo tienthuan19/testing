@@ -4,10 +4,13 @@ import { filter } from 'rxjs/operators';
 import { AuthService } from '../core/services/auth.service';
 import { ThemeService } from '../core/services/theme.service';
 
+// Quan trọng: Import AsyncPipe
+import { AsyncPipe } from '@angular/common';
+
 @Component({
   selector: 'app-navigation',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, AsyncPipe], // Thêm AsyncPipe vào đây
   template: `
     <nav class="sidebar">
       <img class="logo" src="/img/logo.png" alt="Logo" />
@@ -19,19 +22,13 @@ import { ThemeService } from '../core/services/theme.service';
           <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
         </li>
 
-        @if(isAdminOrManager){
-        <li>
-          <a routerLink="/user-mgmt" routerLinkActive="active">User Management</a>
-        </li>
-        }
-
-        @if(isAdminOrManager){
-        <li>
-          <a routerLink="/members" routerLinkActive="active">Members</a>
-        </li>
-        }
-
-        @if (isAdminOrManager) {
+        @if (authService.isAdminOrManager$ | async) {
+          <li>
+            <a routerLink="/user-mgmt" routerLinkActive="active">User Management</a>
+          </li>
+          <li>
+            <a routerLink="/members" routerLinkActive="active">Members</a>
+          </li>
           <li>
             <a routerLink="/master-data" routerLinkActive="active">Master Data</a>
           </li>
@@ -43,14 +40,14 @@ import { ThemeService } from '../core/services/theme.service';
       </ul>
 
       <div class="sidebar-footer">
-        <button
-          type="button"
-          class="theme-toggle-btn"
-          (click)="toggleTheme()"
-          aria-label="Toggle theme"
-        >
-          {{ themeLabel }} Mode
-        </button>
+<!--        <button-->
+<!--          type="button"-->
+<!--          class="theme-toggle-btn"-->
+<!--          (click)="toggleTheme()"-->
+<!--          aria-label="Toggle theme"-->
+<!--        >-->
+<!--          {{ themeLabel }} Mode-->
+<!--        </button>-->
 
         <button (click)="logout()" class="btn-logout">Logout</button>
       </div>
@@ -185,7 +182,7 @@ import { ThemeService } from '../core/services/theme.service';
 export class NavigationComponent {
   private readonly themeService = inject(ThemeService);
   private readonly router = inject(Router);
-  private readonly authService = inject(AuthService);
+  public readonly authService = inject(AuthService);
 
   protected readonly activePath = signal('');
 
@@ -197,14 +194,9 @@ export class NavigationComponent {
       .subscribe(() => this.activePath.set(this.router.url));
   }
 
-
-  get isAdminOrManager(): boolean {
-    return this.authService.isAdminOrManager();
-  }
-
-  get themeLabel(): string {
-    return this.themeService.getTheme() === 'dark' ? '☀️ Light' : '🌙 Dark';
-  }
+  // get themeLabel(): string {
+  //   return this.themeService.getTheme() === 'dark' ? '☀️ Light' : '🌙 Dark';
+  // }
 
   toggleTheme(): void {
     this.themeService.toggleTheme();
