@@ -193,7 +193,11 @@
   </div>
 
   <div class="profile-section">
-    <h2>My Profiles</h2>
+    @if(isMemberProfileView()){
+    <h2>Manage Member Profile</h2>
+    } @else {
+      <h2>Manage Your Profiles</h2>
+    }
     <div class="action-buttons-group">
       <button type="button" class="btn-primary" (click)="previewProfile()" [disabled]="!currentProfileId()">
         Preview Profile
