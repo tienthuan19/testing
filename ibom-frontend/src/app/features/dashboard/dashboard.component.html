@@ -17,7 +17,7 @@
       </div>
 
       <div class="cards">
-        <div class="card" routerLink="/members">
+        <div *ngIf="isAdminOrManager" class="card" routerLink="/members">
           <h2>Members</h2>
           <p>Review your active members and team stats.</p>
           <p class="card-action">View →</p>
