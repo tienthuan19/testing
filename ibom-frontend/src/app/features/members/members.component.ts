@@ -7,11 +7,12 @@ import {
   FormGroup,
   Validators,
 } from '@angular/forms';
+import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { MemberService } from '../../core/services/member.service';
 import { MasterDataService } from '../../core/services/master-data.service'; // IMPORT MASTER DATA
-import { Member, CreateMemberRequest } from '../../models/member.model';
+import { Member, CreateMemberRequest, UserAccount } from '../../models/member.model';
 
 @Component({
   selector: 'app-members',
@@ -21,7 +22,7 @@ import { Member, CreateMemberRequest } from '../../models/member.model';
   styleUrls: ['./members.component.css'],
 })
 export class MembersComponent implements OnInit, OnDestroy {
-  members = signal<Member[]>([]);
+  members = signal<UserAccount[]>([]);
   memberForm: FormGroup;
   showAddForm = signal(false);
 
@@ -49,6 +50,7 @@ export class MembersComponent implements OnInit, OnDestroy {
     private memberService: MemberService,
     private masterDataService: MasterDataService,
     private fb: FormBuilder,
+    private router: Router
   ) {
     this.memberForm = this.fb.group({
       username: ['', [Validators.required, Validators.minLength(3)]],
@@ -130,6 +132,26 @@ export class MembersComponent implements OnInit, OnDestroy {
       this.errorMessage.set('');
       this.successMessage.set('');
     }
+  }
+
+  viewProfile(event: Event, member: UserAccount): void {
+    const profileId = (event.target as HTMLSelectElement).value;
+
+    const url = this.router.createUrlTree(
+        ['/memberprofiles', profileId],
+        {
+          queryParams: {
+            username: member.name,
+            email: member.email,
+            role: member.role
+          }
+        }
+      );
+
+    window.open(
+      this.router.serializeUrl(url),
+      '_blank'
+    );
   }
 
   onAddMember(): void {

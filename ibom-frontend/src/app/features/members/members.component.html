@@ -110,26 +110,54 @@
     <table class="members-table" *ngIf="members().length > 0">
       <thead>
       <tr>
-        <th>Name (Username)</th>
+        <th>Username</th>
         <th>Email</th>
         <th>Role</th>
         <th>Status</th>
+        <th>Profiles</th>
       </tr>
       </thead>
       <tbody>
       <tr *ngFor="let member of members()">
-        <td class="font-medium">{{ member['name'] || member.username }}</td>
+        <td class="font-medium">{{ member['name'] || member.name }}</td>
         <td class="text-gray">{{ member.email }}</td>
         <td>
           <span class="badge" [class]="'role-' + (member.role || 'member').toLowerCase()">
             {{ member.role || 'MEMBER' }}
           </span>
         </td>
+
         <td>
-          <span class="status-badge" [class]="(member['isActive'] || member.status === 'ACTIVE') ? 'status-active' : 'status-inactive'">
-            <span class="dot"></span>
-            {{ (member['isActive'] || member.status === 'ACTIVE') ? 'ACTIVE' : 'INACTIVE' }}
+            <span
+              class="status-badge"
+              [class]="member.isActive ? 'status-active' : 'status-inactive'">
+              <span class="dot"></span>
+              {{ member.isActive ? 'ACTIVE' : 'INACTIVE' }}
+            </span>
+          </td>
+
+        <td>
+
+        <select
+            class="dropdown"
+            *ngIf="member.profiles?.length"
+            (change)="viewProfile($event, member)">
+
+            <option value="" selected disabled>
+              Select Profile
+            </option>
+
+            <option
+              *ngFor="let profile of member.profiles"
+              [value]="profile.profileId">
+              {{ profile.profileName }}
+            </option>
+          </select>
+
+          <span *ngIf="!member.profiles?.length" class="text-gray">
+            No profiles
           </span>
+
         </td>
       </tr>
       </tbody>

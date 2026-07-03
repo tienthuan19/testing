@@ -29,6 +29,7 @@ export class AuthInterceptor implements HttpInterceptor {
 
     const isPublicAuthOp = publicAuthUrls.some(url => request.url.includes(url));
 
+
     if (token && !isPublicAuthOp) {
       request = this.addToken(request, token);
     }

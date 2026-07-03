@@ -24,6 +24,11 @@ export const routes: Routes = [
     component: MasterDataComponent,
     canActivate: [AuthGuard, RoleGuard]
   },
+  {
+    path: 'memberprofiles/:profileId',
+    component: ProfileComponent,
+    canActivate: [AuthGuard]
+  },
   { path: 'profile', component: ProfileComponent, canActivate: [AuthGuard] },
   { path: 'profiles/:profileId', component: ProfileComponent, canActivate: [AuthGuard] },
   { path: '404', component: NotFoundComponent },

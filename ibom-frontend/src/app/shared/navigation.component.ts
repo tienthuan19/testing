@@ -3,6 +3,7 @@ import { Router, RouterLink, RouterLinkActive, NavigationEnd } from '@angular/ro
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../core/services/auth.service';
 import { ThemeService } from '../core/services/theme.service';
+
 // Quan trọng: Import AsyncPipe
 import { AsyncPipe } from '@angular/common';
 
@@ -12,6 +13,7 @@ import { AsyncPipe } from '@angular/common';
   imports: [RouterLink, RouterLinkActive, AsyncPipe], // Thêm AsyncPipe vào đây
   template: `
     <nav class="sidebar">
+      <img class="logo" src="/img/logo.png" alt="Logo" />
       <div class="sidebar-header">
         <h2>iBOM</h2>
       </div>
@@ -78,6 +80,21 @@ import { AsyncPipe } from '@angular/common';
         margin: 0 0 2rem 0;
         padding-left: 0.8rem;
         letter-spacing: -0.04em;
+      }
+
+      .sidebar-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding-left: 0.8rem;
+        margin-bottom: 2rem;
+      }
+
+      .logo {
+        align-items: center;
+        width: 10rem;
+        height: 10rem;
+        object-fit: contain;
       }
 
       .nav-links {
