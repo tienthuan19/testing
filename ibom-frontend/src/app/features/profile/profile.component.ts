@@ -1033,15 +1033,18 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
     const profileId = this.currentProfileId() as string;
 
-    const profileLanguageIdRaw = (item as any).profileLangId;
+    const profileLanguageIdRaw = (item as any).profileLangId ??
+      (item as any).profileLanguageId ??
+      (item as any).id ??
+      (item as any).langId;
     const profileLanguageId = Number(profileLanguageIdRaw);
 
 
-    if (!Number.isFinite(profileLanguageId)) {
-      this.languageSaveError.set('Invalid language id for deletion.');
+    if (!profileLanguageId || !Number.isFinite(profileLanguageId) || Number.isNaN(profileLanguageId)) {
+      console.error('[ProfileComponent] Invalid language id for deletion:', item);
+      this.toastService.show('Không tìm thấy mã định danh (ID) hợp lệ để thực hiện xoá ngôn ngữ.', 'error');
       return;
     }
-
 
     this.languageSaveError.set('');
     this.languageSaveSuccess.set('');
@@ -1050,7 +1053,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
     this.profileService.deleteLanguage(profileId, profileLanguageId).subscribe({
       next: () => {
         this.languageSaveLoading.set(false);
-        this.toastService.show('Language deleted', 'success');
+        this.toastService.show('Delete Language Success', 'success');
         this.loadProfileSections();
       },
       error: (err) => {
